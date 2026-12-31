@@ -12,6 +12,8 @@ export async function migrateTestDb() {
   const { db } = await import("@/db");
   await db.run(sql`pragma journal_mode = wal`);
   await migrate(db, { migrationsFolder: "./drizzle" });
+  const { installSync } = await import("./sync");
+  await installSync();
 }
 
 let users = 0;
