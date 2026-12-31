@@ -248,7 +248,7 @@ function Row({ item, today, committed, canTop, onTop, onToggle, onActual, menu }
           {item.estimateMin && !done && <span>{duration(item.estimateMin)}</span>}
           {item.estimateMin && done && <Took estimate={item.estimateMin} actual={item.actualMin} onSave={onActual} />}
           {item.steps > 0 && <span>{item.stepsDone} of {item.steps} steps</span>}
-          {item.dueDate && !done && <Due date={item.dueDate} today={today} />}
+          {item.dueDate && item.dueDate !== today && !done && <Due date={item.dueDate} today={today} />}
           {item.repeats && <span>Repeats</span>}
           {item.late && committed && <span>Added later</span>}
         </div>
