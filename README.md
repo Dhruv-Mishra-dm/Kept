@@ -2,9 +2,9 @@
 
 A personal app for planning a day, keeping habits, and seeing honestly how it went.
 
-Each morning you pick up to three tasks that matter and commit to a plan. At night you close the day and get a score you can take apart line by line. Tasks, habits, focus time, goals, a journal and weekly reviews sit around that loop.
+Each morning you pick up to three tasks that matter and commit to a plan. At night you close the day and get a score you can take apart line by line. A calendar lets you plan the whole year ahead, and each day fills itself from it. Habits, focus time, goals, a journal and weekly reviews sit around that loop.
 
-It runs on your own computer, with your data in one file. No paid service, no tracking, no AI.
+It runs on your own computer, with your data in one file. No account, no sign-in, no paid service, no tracking, no AI.
 
 ## Start
 
@@ -15,11 +15,11 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000> and create your account. The first run also creates `.env` with a random secret and `data/kept.db`, your database.
+Open <http://localhost:3000>. There is nothing to sign up for. The first run creates `.env` and `data/kept.db`, your database.
 
 ### For everyday use
 
-**With an icon (Windows).** After the first build, `npm run shortcut` puts a Kept icon on your desktop. Clicking it starts the app and opens it in its own window. Closing the window stops it. It uses port 3210 and can be reached from this computer only. Run `npm run shortcut` again if you move this folder.
+**With an icon (Windows).** After the first build, `npm run shortcut` puts a Kept icon on your desktop. Clicking it starts the app and opens it in its own window. Closing the window stops it. It uses port 3210. Run `npm run shortcut` again if you move this folder.
 
 **From a terminal:**
 
@@ -29,7 +29,7 @@ npm run build
 npm start
 ```
 
-Run `npm run build` again after changing the code. Once your account exists, set `ALLOW_SIGNUP=false` in `.env`: other devices on your network can reach the app while it runs.
+Run `npm run build` again after changing the code.
 
 ## Commands
 
@@ -40,46 +40,28 @@ Run `npm run build` again after changing the code. Once your account exists, set
 | `npm run build` / `npm start` | Production build, then run it |
 | `npm run shortcut` | Puts the Kept icon on the desktop (Windows) |
 | `npm run db:backup` | Saves a copy to `backups/`, even while the app is running |
-| `npm run password:reset -- you@example.com` | Prints a new password and signs out every device |
 | `npm run db:generate` | Writes a migration after a change to `src/db/schema.ts` |
 | `npm run db:migrate` | Applies migrations |
 | `npm test` | Unit and integration tests |
 | `npm run build && npm run test:e2e` | Browser tests. Needs Google Chrome |
 | `npm run typecheck`, `npm run lint` | Static checks |
 
-## Settings in `.env`
+## Who can open it
 
-| Name | Needed | Meaning |
-|---|---|---|
-| `DATABASE_URL` | Yes | `file:./data/kept.db`, or a Turso address |
-| `DATABASE_AUTH_TOKEN` | Turso only | Access token |
-| `BETTER_AUTH_SECRET` | Yes | Signs session cookies. The app refuses to serve pages without it |
-| `BETTER_AUTH_URL` | Yes | The address you open the app at |
-| `ALLOW_SIGNUP` | No | `false` stops new accounts |
-| `TRUSTED_ORIGINS` | No | Other addresses you sign in from, separated by commas |
+There is no sign-in, so the app only listens on the computer it runs on. Other devices on your network cannot reach it, and it refuses requests that arrive under any other name than `localhost` or `127.0.0.1`. Anyone who can use your Windows account can open it, as with any other program.
 
-**On your phone at home:** add `http://<your computer's IP>:3000` to `TRUSTED_ORIGINS`, run the built version with `npm start`, and open that address on the same Wi-Fi. `npm run dev` does not work from other devices, because Next.js blocks them. Browser notifications don't work there either: browsers allow them on `localhost` and `https` only.
+Do not put it on a public server as it is. It would be open to everyone.
+
+The only setting in `.env` is `DATABASE_URL`, the place of the database file.
 
 ## Backup and restore
 
 `npm run db:backup` writes a dated copy to `backups/`. To restore, stop the app, copy it over `data/kept.db`, and delete `data/kept.db-wal` and `data/kept.db-shm` if they exist. Settings also has a full export as JSON and tasks as CSV. There is no import.
 
-## Putting it online
-
-> These steps follow from the design but have **not been tried**. Everything verified so far ran on one Windows computer with a local file.
-
-1. Create a [Turso](https://turso.tech) database and note its address and token.
-2. Apply the schema from your computer, with `DATABASE_URL` and `DATABASE_AUTH_TOKEN` set to those values: `npm run db:migrate`.
-3. Deploy to a Node.js host such as Vercel with `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, a new `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` set to the public `https://` address. The build command is `npm run build`; use `npx next start` instead of `npm start` if the host asks for one.
-4. Create your account, set `ALLOW_SIGNUP=false`, and redeploy.
-
-On your own server with a local file, `npm start` is enough. Put it behind HTTPS, and have the proxy set `X-Forwarded-For` itself, because sign-in limits are counted per address.
-
 ## Known limits
 
-- Reminders and timer alerts work only while the app is open in a tab. There is no push service.
-- No calendar sync, no email, and so no "forgot password" link. Use `password:reset`.
-- It needs its server running. There is no offline mode.
+- Reminders and timer alerts work only while the app is open. There is no push service.
+- It runs on one computer. There is no phone version yet, and no calendar sync.
 - No import from other apps.
 - `npm audit` lists 4 moderate issues in `drizzle-kit`'s copy of esbuild. It is a development tool and is not part of the running app.
 
