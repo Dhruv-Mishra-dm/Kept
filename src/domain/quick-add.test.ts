@@ -33,6 +33,9 @@ describe("quick add", () => {
     ["x 12 jan", "2027-01-12"], // already past this year
     ["x jul 4", "2026-07-04"],
     ["x 2026-12-01", "2026-12-01"],
+    ["x 15 mar 2027", "2027-03-15"],
+    ["x march 15, 2027", "2027-03-15"],
+    ["x 15/03/2027", "2027-03-15"],
   ])("%s", (text, dueDate) => expect(parse(text)).toMatchObject({ title: "x", dueDate }));
 
   it("does not accept days that do not exist", () => {
@@ -46,6 +49,23 @@ describe("quick add", () => {
     ["x 1h30m", 90],
     ["x 20 min", 20],
   ])("%s", (text, estimateMin) => expect(parse(text)).toMatchObject({ title: "x", estimateMin }));
+
+  it.each([
+    ["x 6am", 360],
+    ["x at 6:30 pm", 1110],
+    ["x 12am", 0],
+    ["x 12pm", 720],
+    ["x 18:45", 1125],
+  ])("%s", (text, startMin) => expect(parse(text)).toMatchObject({ title: "x", startMin }));
+  it("does not accept times that do not exist", () => {
+    expect(parse("x 13pm").startMin).toBeUndefined();
+    expect(parse("x 25:00").startMin).toBeUndefined();
+  });
+  it("reads a line of a year plan", () => {
+    expect(parse("Gym every mon, wed 6am from 1 jan 2027")).toMatchObject({
+      title: "Gym", startMin: 360, dueDate: "2027-01-01", rule: { type: "weekly", weekdays: [1, 3] },
+    });
+  });
 
   it.each([
     ["x every day", { type: "daily", every: 1 }],
@@ -73,6 +93,10 @@ describe("quick add", () => {
     expect(parse("tomorrow").title).toBe("tomorrow");
     expect(parse("tomorrow").dueDate).toBeUndefined();
   });
+});
+
+it("repeats from the day it is written for", () => {
+  expect(parseQuickAdd("Laundry every week", "2026-12-31", [], "2027-03-15").rule).toEqual({ type: "weekly", weekdays: [1] });
 });
 
 it("repeats weekly or monthly from the deadline, or from today", () => {
