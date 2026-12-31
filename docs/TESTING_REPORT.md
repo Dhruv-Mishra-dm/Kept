@@ -1,6 +1,6 @@
 # Testing report
 
-Run on 31 December 2026 and 1 January 2027, on one Windows 11 computer with Node.js 24 and Google Chrome, and on a simulated phone with Android 15. No real phone was used yet.
+Run on 31 December 2026 and 1 January 2027, on one Windows 11 computer with Node.js 24 and Google Chrome, and on a simulated phone with Android 15. The first real phone, a Samsung, found the last two problems listed below.
 
 ## Results
 
@@ -9,8 +9,8 @@ Run on 31 December 2026 and 1 January 2027, on one Windows 11 computer with Node
 | Lint and types | Clean |
 | Unit and integration tests | **205 of 205** |
 | The tests from before the phone app, with the computer set to UTC, India, New York and Kiritimati | 173 of 173 in each |
-| Browser tests on the production build | **18 of 18** |
-| The same browser tests on the phone app, where they apply | **16 of 16** |
+| Browser tests on the production build | **19 of 19** |
+| The same browser tests on the phone app, where they apply | **17 of 17** |
 | Three devices making 220 random changes each time, mostly out of reach of each other | **300 of 300** cases ended with the same data and scores on all of them |
 | Every page with a year of made-up data: desktop light, desktop dark, phone | 54 page loads, no errors, no sideways scrolling |
 | Slowest page with 1,677 tasks, 500 of them planned ahead, and 342 scored days | 80 ms (Today). The calendar takes 25 ms |
@@ -104,6 +104,7 @@ Found in the bug hunt after the phone app was built:
 - A computer restored from an old backup did not get the newer changes back from the phone.
 - Android's Back button changed the page behind an open box instead of closing it.
 - Version 1.0, built from a fresh copy, lacked the part that hears the Connect button, so a phone could not connect. Found on the first real phone. The build now includes it.
+- Long task names made Today twice as wide as a phone, so it had to be slid sideways. The tests only had short names. Every page is now also checked with very long ones.
 - The time box in the calendar was blank on Android, without a hint what it is for.
 - Taking in a year of data when a phone connects was slow. It is eight times faster now.
 
@@ -113,7 +114,7 @@ On a phone, the habit month scrolls sideways under the column of names, so the d
 
 ## Not tested
 
-- **A real phone.** Everything above comes from a simulated one. Not proven: the battery savers of phone brands, a phone in deep sleep overnight, and a connection through a real router.
+- **A real phone over time.** One has connected and copied its data. Everything else above comes from a simulated one. Not proven: the battery savers of phone brands, a phone in deep sleep overnight, and a connection through a real router.
 - **The 15 minutes** between two background visits to the computer. Android decides the exact moment.
 - **Finding the computer again after its address changed.** If that fails, scanning the code again helps, and nothing is lost.
 - **Two people typing in the same field within a sixtieth of a second.** Either one may win.
