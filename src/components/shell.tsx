@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ChartNoAxesColumn, Ellipsis, ListChecks, type LucideIcon, NotebookPen, Plus, Repeat, Settings, Sun, Target, Timer,
+  CalendarDays, ChartNoAxesColumn, Ellipsis, ListChecks, type LucideIcon, NotebookPen, Plus, Repeat, Settings, Sun, Target, Timer,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -10,9 +10,10 @@ import { APP_NAME } from "@/lib/app";
 
 const NAV: { href: string; label: string; icon: LucideIcon; phone?: boolean }[] = [
   { href: "/today", label: "Today", icon: Sun, phone: true },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays, phone: true },
   { href: "/tasks", label: "Tasks", icon: ListChecks, phone: true },
   { href: "/habits", label: "Habits", icon: Repeat, phone: true },
-  { href: "/focus", label: "Focus", icon: Timer, phone: true },
+  { href: "/focus", label: "Focus", icon: Timer },
   { href: "/goals", label: "Goals", icon: Target },
   { href: "/insights", label: "Insights", icon: ChartNoAxesColumn },
   { href: "/journal", label: "Journal", icon: NotebookPen },
@@ -74,7 +75,8 @@ export function Shell({ level, running, children }: {
         ))}
         <MoreMenu active={NAV.some((n) => !n.phone && on(n.href))} />
       </nav>
-      <OpenQuickAdd label="Add a task" className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 grid size-13 place-content-center rounded-full bg-ink text-ground shadow-[0_8px_24px_rgb(10_16_13/0.3)] md:hidden">
+      {/* The calendar has its own box, which adds to the day being looked at. */}
+      <OpenQuickAdd label="Add a task" hidden={path === "/calendar"} className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 grid size-13 place-content-center rounded-full bg-ink text-ground shadow-[0_8px_24px_rgb(10_16_13/0.3)] md:hidden">
         <Plus size={24} aria-hidden />
       </OpenQuickAdd>
     </div>
@@ -105,7 +107,8 @@ function MoreMenu({ active }: { active: boolean }) {
   );
 }
 
-function OpenQuickAdd({ className, label, children }: { className: string; label?: string; children: React.ReactNode }) {
+function OpenQuickAdd({ className, label, hidden, children }: { className: string; label?: string; hidden?: boolean; children: React.ReactNode }) {
+  if (hidden) return null;
   return (
     <button type="button" aria-label={label} className={className} onClick={() => window.dispatchEvent(new Event("quick-add"))}>
       {children}
