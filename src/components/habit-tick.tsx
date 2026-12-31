@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useOptimistic } from "react";
 import { logHabit } from "@/app/actions";
 import { Menu, type MenuItem, useAct } from "@/components/ui";
@@ -12,6 +13,7 @@ type State = "done" | "missed" | "reserve" | "clear";
 export function HabitTick({ view, day, streak }: { view: HabitView; day: string; streak?: boolean }) {
   const { habit, log, summary, reservesLeft } = view;
   const [act] = useAct();
+  const router = useRouter();
   const [state, setState] = useOptimistic<State>(log?.state ?? "clear");
   const save = (next: State, value?: number | null) =>
     act(() => logHabit({ habitId: habit.id, day, state: next, value }), undefined, () => setState(next));
@@ -19,6 +21,7 @@ export function HabitTick({ view, day, streak }: { view: HabitView; day: string;
   const unit = summary.streakUnit === "week" ? "wk" : "d";
 
   const menu: MenuItem[] = [
+    { label: "Edit", onSelect: () => router.push(`/habits/${habit.id}#edit`) },
     ...(state !== "reserve" ? [{ label: `Use a reserve day (${reservesLeft} left)`, onSelect: () => save("reserve") }] : []),
     ...(state !== "missed" ? [{ label: "Mark as missed", onSelect: () => save("missed") }] : []),
     ...(state !== "clear" ? [{ label: "Clear", onSelect: () => save("clear") }] : []),
