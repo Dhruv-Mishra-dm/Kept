@@ -38,6 +38,14 @@ export function localMinutes(instant: Date, timezone: string): number {
   return p.hour * 60 + p.minute;
 }
 
+/** Zones have several names ("Asia/Calcutta", "Asia/Kolkata"), so compare what they show: now, and in the other half of the year. */
+export function sameClock(a: string, b: string, now: Date): boolean {
+  return [0, 91, 182, 273].every((ahead) => {
+    const at = new Date(now.getTime() + ahead * DAY_MS);
+    return localDay(at, a, 0) === localDay(at, b, 0) && localMinutes(at, a) === localMinutes(at, b);
+  });
+}
+
 export const addDays = (day: Day, n: number): Day => fromUtc(toUtc(day) + n * DAY_MS);
 export const daysBetween = (from: Day, to: Day): number => Math.round((toUtc(to) - toUtc(from)) / DAY_MS);
 /** 0 = Sunday. */
