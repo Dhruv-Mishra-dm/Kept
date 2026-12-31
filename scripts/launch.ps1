@@ -37,7 +37,6 @@ try {
     if (-not (Test-Path '.next\BUILD_ID')) {
       throw "Kept has not been built yet. Open a terminal in this folder:`n$(Get-Location)`n`nThen run:`nnpm install`nnpm run setup`nnpm run build"
     }
-    $env:BETTER_AUTH_URL = $url
     $io = @{ NoNewWindow = $true; PassThru = $true; RedirectStandardOutput = $log; RedirectStandardError = $errors }
     $setup = Start-Process node -ArgumentList 'node_modules/tsx/dist/cli.mjs', 'scripts/setup.ts' @io
     [void]$setup.Handle # without this, ExitCode stays empty
