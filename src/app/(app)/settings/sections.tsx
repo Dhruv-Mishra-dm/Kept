@@ -5,8 +5,6 @@ import { addMetric, removeCategory, removeMetric, saveCategory, saveSettings, sa
 import { Choice, Field, useAct, useToast } from "@/components/ui";
 import { Weekdays } from "@/components/weekdays";
 import { DEFAULT_WEIGHTS, PART_LABELS, type PartKey, type ScoreWeights } from "@/domain/scoring";
-import { authClient } from "@/lib/auth-client";
-import { fullLoad } from "@/lib/full-load";
 
 const Section = ({ id, title, text, children }: { id: string; title: string; text?: string; children: React.ReactNode }) => (
   <section id={id} aria-labelledby={`${id}-title`}>
@@ -18,7 +16,7 @@ const Section = ({ id, title, text, children }: { id: string; title: string; tex
 
 type SettingsInput = Parameters<typeof saveSettings>[0];
 
-export function General({ settings, zones }: { settings: SettingsInput; zones: string[] }) {
+export function General({ settings, timezone }: { settings: SettingsInput; timezone: string }) {
   const [act, pending] = useAct();
   const toast = useToast();
   const [weekStartsOn, setWeek] = useState(settings.weekStartsOn);
@@ -34,7 +32,7 @@ export function General({ settings, zones }: { settings: SettingsInput; zones: s
           act(
             () =>
               saveSettings({
-                timezone: String(form.get("timezone")), dayStartHour: num("dayStartHour"), weekStartsOn, restWeekdays: rest,
+                dayStartHour: num("dayStartHour"), weekStartsOn, restWeekdays: rest,
                 focusTargetMin: num("focusTargetMin"), taskLimit: num("taskLimit"),
                 focusMin: num("focusMin"), shortBreakMin: num("shortBreakMin"), longBreakMin: num("longBreakMin"),
               }),
@@ -43,13 +41,7 @@ export function General({ settings, zones }: { settings: SettingsInput; zones: s
         }}
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Time zone">
-            <select className="input" name="timezone" defaultValue={settings.timezone}>
-              {!zones.includes(settings.timezone) && <option value={settings.timezone}>{settings.timezone.replaceAll("_", " ")}</option>}
-              {zones.map((z) => <option key={z} value={z}>{z.replaceAll("_", " ")}</option>)}
-            </select>
-          </Field>
-          <Field label="A new day starts at" hint="Anything done before then counts for the day before.">
+          <Field label="A new day starts at" hint={`By the clock where you are, now ${timezone.replaceAll("_", " ")}. It follows you when you travel.`}>
             <select className="input" name="dayStartHour" defaultValue={settings.dayStartHour}>
               {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((h) => <option key={h} value={h}>{h === 0 ? "Midnight" : `${h} am`}</option>)}
             </select>
@@ -216,67 +208,12 @@ export function Appearance({ theme }: { theme: string }) {
   );
 }
 
-export function Account({ email }: { email: string }) {
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  /** Sign-in calls go to Better Auth directly, not through the app's own actions. */
-  async function call(run: () => Promise<{ error: { message?: string } | null }>, done: () => void) {
-    setBusy(true);
-    try {
-      const { error } = await run();
-      if (error) toast(error.message ?? "That didn't work. Try again.", true);
-      else done();
-    } catch {
-      toast("Couldn't reach the server. Check that it is running.", true);
-    }
-    setBusy(false);
-  }
+export function Data() {
   return (
-    <Section id="account" title="Account" text={`Signed in as ${email}`}>
+    <Section id="data" title="Your data" text="Everything is kept in one file on this computer. Nothing is sent anywhere.">
       <div className="flex flex-wrap gap-2">
-        <button className="btn" disabled={busy} onClick={() => call(() => authClient.signOut(), () => fullLoad("/login"))}>Sign out</button>
         <a className="btn" href="/api/export" download>Export everything (JSON)</a>
         <a className="btn" href="/api/export?format=csv" download>Export tasks (CSV)</a>
-      </div>
-      <form
-        className="mt-7 max-w-sm space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const el = e.currentTarget;
-          const form = new FormData(el);
-          call(
-            () => authClient.changePassword({ currentPassword: String(form.get("current")), newPassword: String(form.get("next")), revokeOtherSessions: true }),
-            () => { el.reset(); toast("Password changed. Other devices were signed out."); },
-          );
-        }}
-      >
-        <h3 className="font-semibold">Change password</h3>
-        <Field label="Current password"><input className="input" type="password" name="current" autoComplete="current-password" required /></Field>
-        <Field label="New password" hint="At least 10 characters."><input className="input" type="password" name="next" autoComplete="new-password" minLength={10} maxLength={128} required /></Field>
-        <button className="btn" disabled={busy}>Change password</button>
-      </form>
-      <div className="mt-8">
-        <h3 className="font-semibold">Delete account</h3>
-        <p className="mb-2 text-soft">Everything goes at once and can&rsquo;t be brought back. Export first if you might want it.</p>
-        {!leaving ? (
-          <button className="btn btn-danger" onClick={() => setLeaving(true)}>Delete my account</button>
-        ) : (
-          <form
-            className="max-w-sm space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const password = String(new FormData(e.currentTarget).get("password"));
-              call(() => authClient.deleteUser({ password }), () => fullLoad("/login"));
-            }}
-          >
-            <Field label="Your password, to confirm"><input className="input" type="password" name="password" autoComplete="current-password" required autoFocus /></Field>
-            <div className="flex gap-2">
-              <button className="btn btn-danger" disabled={busy}>Delete everything</button>
-              <button type="button" className="btn btn-bare" onClick={() => setLeaving(false)}>Keep my account</button>
-            </div>
-          </form>
-        )}
       </div>
     </Section>
   );
