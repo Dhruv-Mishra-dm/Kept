@@ -36,3 +36,12 @@ export function PageHead({ title, children }: { title: string; children?: ReactN
     </header>
   );
 }
+
+/** One part of the settings page. */
+export const Section = ({ id, title, text, children }: { id: string; title: string; text?: string; children: React.ReactNode }) => (
+  <section id={id} aria-labelledby={`${id}-title`}>
+    <h2 id={`${id}-title`} className="h2">{title}</h2>
+    {text && <p className="max-w-[65ch] text-soft">{text}</p>}
+    <div className="mt-4">{children}</div>
+  </section>
+);
