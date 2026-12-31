@@ -23,7 +23,7 @@ export function CloseDay({ data }: { data: Pick<TodayData, "day" | "review" | "c
         <div>
           <h2 className="h2">{closed ? "Today is closed" : "Done for today?"}</h2>
           <p className="text-soft">
-            {closed ? "Your score is stored. You can still correct things until tomorrow night." : "Closing stores the score and takes under a minute."}
+            {closed ? "Your score is stored. You can still correct things until tomorrow night." : "The day ends by itself. Close it if you want to write a few words about it."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
