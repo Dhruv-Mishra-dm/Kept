@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useToast } from "@/components/ui";
 import { notify } from "@/lib/notify";
 
-/** Fires at each habit's time while a tab is open. Remembers what it already said today. */
+/** Fires at the time of each habit and task while the app is open. Remembers what it already said today. */
 export function Reminders({ items, day }: { items: { id: string; title: string; at: string }[]; day: string }) {
   const toast = useToast();
   useEffect(() => {
@@ -20,7 +20,7 @@ export function Reminders({ items, day }: { items: { id: string; title: string; 
         if (item.at > time || said.includes(key) || minutes(time) - minutes(item.at) > 60) continue;
         said.push(key);
         toast(`Reminder: ${item.title}`);
-        notify(item.title, "Time for this habit");
+        notify(item.title, `Planned for ${item.at}`);
       }
       localStorage.setItem("reminded", JSON.stringify(said));
     };
