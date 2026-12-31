@@ -63,8 +63,8 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
         </div>
       </section>
       <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
-        <section>
-          <h2 className="h2 mb-2">Settings</h2>
+        <section id="edit" className="scroll-mt-4">
+          <h2 className="h2 mb-2">Edit</h2>
           <HabitForm
             key={id}
             habit={habit}
