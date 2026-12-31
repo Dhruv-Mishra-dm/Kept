@@ -1,4 +1,4 @@
-import { addDays, type Day, daysBetween, lastOfMonth, weekday, WEEKDAYS } from "./dates";
+import { addDays, type Day, daysBetween, lastOfMonth, range, weekday, WEEKDAYS } from "./dates";
 
 export type RecurrenceRule =
   | { type: "daily"; every: number }
@@ -35,6 +35,10 @@ export function nextOccurrence(rule: RecurrenceRule, start: Day, after: Day): Da
   }
   return null;
 }
+
+/** Every date a repeat falls on, from `from` to `to`. */
+export const occurrences = (rule: RecurrenceRule, start: Day, from: Day, to: Day): Day[] =>
+  range(from, to).filter((day) => occursOn(rule, start, day));
 
 export function ordinal(n: number): string {
   const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
