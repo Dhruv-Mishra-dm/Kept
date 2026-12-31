@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isTimezone } from "@/domain/dates";
 import {
@@ -8,15 +7,14 @@ import {
 } from "@/lib/validation";
 import * as account from "@/server/account";
 import { checkAchievements } from "@/server/achievements";
-import { action, type Result } from "@/server/action";
-import { type Ctx, loadCtx } from "@/server/context";
+import { action } from "@/server/action";
+import type { Ctx } from "@/server/context";
 import * as focus from "@/server/focus";
 import * as goals from "@/server/goals";
 import * as habits from "@/server/habits";
 import * as insights from "@/server/insights";
 import * as journal from "@/server/journal";
 import * as plan from "@/server/plan";
-import { getUser } from "@/server/session";
 import * as tasks from "@/server/tasks";
 
 const zMin = z.number().int().min(1, "Use at least 1 minute.").max(1440, "A day only has 1440 minutes.");
@@ -28,30 +26,15 @@ async function earned(ctx: Ctx): Promise<string | void> {
   if (titles.length) return `Achievement: ${titles.join(", ")}`;
 }
 
-// Setting up. The one action that runs before settings exist.
-const zSetup = z.object({
-  timezone: z.string().refine(isTimezone, "Pick a time zone from the list."),
-  focusTargetMin: z.number().int().min(0).max(360),
-  habits: z.array(z.string().trim().min(1).max(200)).max(10),
-});
-export async function completeSetup(input: z.input<typeof zSetup>): Promise<Result> {
-  const user = await getUser();
-  const parsed = zSetup.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { habits: starters, ...settings } = parsed.data;
-  const first = !(await loadCtx(user.id));
-  await account.setUp(user.id, settings);
-  const ctx = await loadCtx(user.id);
-  if (first && ctx) for (const title of starters) await habits.createHabit(ctx, { title, kind: "build", schedule: "days" });
-  revalidatePath("/", "layout");
-  return { ok: true };
-}
-
 // Tasks
 export const addTask = action(z.object({ task: zTask, plan: z.boolean() }), async (ctx, { task, plan: today }) => {
   const row = await tasks.createTask(ctx, task, today ? { day: ctx.today } : undefined);
   return row.id;
 });
+export const addTasks = action(
+  z.object({ tasks: z.array(zTask).min(1, "Write a task first.").max(500, "Add at most 500 tasks at a time.") }),
+  (ctx, i) => tasks.createTasks(ctx, i.tasks),
+);
 export const editTask = action(z.object({ id: zId, task: zTask }), (ctx, i) => tasks.updateTask(ctx, i.id, i.task));
 export const toggleTask = action(
   z.object({ id: zId, done: z.boolean(), day: zDay.optional(), actualMin: zMin.nullable().optional() }),
@@ -187,6 +170,10 @@ export const saveWeekNote = action(
 );
 
 // Settings
+/** The day starts and ends by the clock where the device is, so a new time zone is simply followed. */
+export const followClock = action(z.object({ timezone: z.string().refine(isTimezone) }), async (ctx, i) => {
+  await account.updateSettings(ctx, i);
+});
 export const saveSettings = action(zSettings, async (ctx, i) => {
   await account.updateSettings(ctx, i);
 });
