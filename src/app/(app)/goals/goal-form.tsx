@@ -32,7 +32,7 @@ export function GoalForm({ goal, parents, parentId, onDone }: {
         else act(() => createGoal(input), (id) => { onDone?.(); router.push(`/goals/${id}`); });
       }}
     >
-      <Field label="Goal"><input className="input text-base" name="title" defaultValue={goal?.title} required maxLength={200} autoFocus={!goal} /></Field>
+      <Field label="Goal"><input className="input text-base" name="title" defaultValue={goal?.title} required maxLength={200} data-focus={goal ? undefined : ""} /></Field>
       <Field label="Why it matters"><textarea className="input" name="why" defaultValue={goal?.why} maxLength={1000} /></Field>
       <Choice label="Horizon" options={HORIZONS} value={horizon} onChange={setHorizon} />
       <Choice label="Measure progress by" options={[{ value: "work", label: "Milestones and tasks" }, { value: "number", label: "A number" }]} value={mode} onChange={setMode} />
