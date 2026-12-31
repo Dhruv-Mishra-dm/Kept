@@ -1,3 +1,4 @@
+import { Live } from "@/components/device";
 import { DayWatch, FocusAlarm } from "@/components/open-tab";
 import { QuickAdd } from "@/components/quick-add";
 import { Reminders } from "@/components/reminders";
@@ -28,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Shell level={level} running={timer}>{children}</Shell>
       <QuickAdd today={ctx.today} categories={categories.map((c) => ({ id: c.id, name: c.name }))} />
       <DayWatch day={ctx.today} timezone={ctx.settings.timezone} dayStartHour={ctx.settings.dayStartHour} />
+      <Live />
       <FocusAlarm timer={timer} />
       <Reminders items={reminders.flat()} day={ctx.today} />
     </ToastProvider>
