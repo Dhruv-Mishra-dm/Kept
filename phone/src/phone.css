@@ -1,0 +1,25 @@
+@import "../../src/app/globals.css";
+@source "../../src";
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: block;
+}
+:root { --font-schibsted: "Schibsted Grotesk"; }
+
+/* The app draws behind the status bar, so keep the page clear of it. Capacitor fills in the sizes. */
+#main { padding-top: calc(1.25rem + var(--safe-area-inset-top, env(safe-area-inset-top))); }
+nav.fixed.bottom-0 { padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom)); }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  height: var(--safe-area-inset-top, env(safe-area-inset-top));
+  background: var(--ground);
+}
+
+/* Android shows an empty time as an empty box. */
+input[type="time"][aria-label][value=""]::before { content: attr(aria-label); color: var(--soft); }
