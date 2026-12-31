@@ -1,6 +1,6 @@
 # Database
 
-SQLite. Defined in `src/db/schema.ts`; migrations are in `drizzle/`. Every table below belongs to a user, directly or through its parent, and deleting the user deletes all of it.
+SQLite. Defined in `src/db/schema.ts`; migrations are in `drizzle/`. Every table below except the two for syncing belongs to a user, directly or through its parent, and deleting the user deletes all of it.
 
 ## Relationships
 
@@ -51,6 +51,8 @@ erDiagram
 | `daily_scores` | One stored score | **Append-only**, with inputs, weights and version |
 | `xp_events` | One deed that paid points | Undoing sets `revoked_at` |
 | `achievements`, `weekly_reviews` | | |
+| `sync_cells` | When one field was last changed, and on which device | Written by triggers. `*` stands for the whole row when it was added, `-` for its deletion |
+| `sync_state` | This device | Its id, its clock and the phone or computer it is connected to, with the secret they share |
 
 ## Rules the database enforces
 
