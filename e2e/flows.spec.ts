@@ -80,6 +80,28 @@ test("habits: create with a reminder, log part of the target, reserve day", asyn
   await expect(grid.getByRole("button", { name: /^Walk, .*: reserve day$/ })).toHaveCount(1);
 });
 
+test("habits: rename, add and remove on one page", async ({ page }) => {
+  await open(page, ["Excercise"]);
+  await page.getByRole("link", { name: "Edit habits" }).click();
+  await page.getByLabel("Name of Excercise").fill("Workout");
+  await page.getByLabel("Name of Excercise").press("Enter");
+  await expect(page.getByLabel("Name of Workout")).toBeVisible();
+  await page.getByLabel("New habit").fill("Read");
+  await page.getByLabel("New habit").press("Enter");
+  await expect(page.getByLabel("Name of Read")).toBeVisible();
+  await page.getByRole("button", { name: "Remove Workout" }).click();
+  await expect(page.getByLabel("Name of Workout")).toBeHidden();
+  await page.goto("/today");
+  await expect(page.getByRole("checkbox", { name: /: kept$/ })).toHaveCount(1);
+  await page.getByRole("button", { name: 'More for "Read"' }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await page.getByLabel("Habit", { exact: true }).fill("Read 5 pages");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name: "Read 5 pages" })).toBeVisible();
+  await page.goto("/habits?view=archived");
+  await expect(page.getByRole("link", { name: "Workout" }).first()).toBeVisible();
+});
+
 test("focus: start from a task, pause, finish, and log a distraction", async ({ page }) => {
   await open(page);
   await add(page, "Read chapter four");
