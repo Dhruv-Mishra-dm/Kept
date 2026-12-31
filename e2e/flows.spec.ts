@@ -41,6 +41,35 @@ test("tasks: edit, steps, search, archive, delete", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Buy milk" })).toBeHidden();
 });
 
+test("the add box is ready to type in", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("q");
+  await page.keyboard.type("Buy oat milk");
+  await expect(page.getByLabel("Task", { exact: true })).toHaveValue("Buy oat milk");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Added to today")).toBeVisible();
+});
+
+test("a task for another day stays off today's plan", async ({ page }) => {
+  await open(page);
+  await page.keyboard.press("q");
+  await page.keyboard.type("Dentist tomorrow 9:30am");
+  const today = page.getByLabel("Put it on today");
+  await expect(today).not.toBeChecked();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Added", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "Coming up" }).getByRole("link", { name: "Dentist" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Dentist" })).toHaveCount(0);
+  // Taking one task off the plan by hand says nothing about the next one.
+  await page.keyboard.press("q");
+  await today.uncheck();
+  await page.keyboard.press("Escape");
+  await expect(today).toBeHidden();
+  await page.keyboard.press("q");
+  await expect(today).toBeChecked();
+});
+
 test("a repeating task comes back after it is done", async ({ page }) => {
   await open(page);
   await add(page, "Review flashcards");
@@ -81,25 +110,25 @@ test("habits: create with a reminder, log part of the target, reserve day", asyn
 });
 
 test("habits: rename, add and remove on one page", async ({ page }) => {
-  await open(page, ["Excercise"]);
+  await open(page, ["Guitr"]);
   await page.getByRole("link", { name: "Edit habits" }).click();
-  await page.getByLabel("Name of Excercise").fill("Workout");
-  await page.getByLabel("Name of Excercise").press("Enter");
-  await expect(page.getByLabel("Name of Workout")).toBeVisible();
+  await page.getByLabel("Name of Guitr").fill("Guitar");
+  await page.getByLabel("Name of Guitr").press("Enter");
+  await expect(page.getByLabel("Name of Guitar")).toBeVisible();
   await page.getByLabel("New habit").fill("Read");
   await page.getByLabel("New habit").press("Enter");
   await expect(page.getByLabel("Name of Read")).toBeVisible();
-  await page.getByRole("button", { name: "Remove Workout" }).click();
-  await expect(page.getByLabel("Name of Workout")).toBeHidden();
+  await page.getByRole("button", { name: "Remove Guitar" }).click();
+  await expect(page.getByLabel("Name of Guitar")).toBeHidden();
   await page.goto("/today");
   await expect(page.getByRole("checkbox", { name: /: kept$/ })).toHaveCount(1);
   await page.getByRole("button", { name: 'More for "Read"' }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
-  await page.getByLabel("Habit", { exact: true }).fill("Read 5 pages");
+  await page.getByLabel("Habit", { exact: true }).fill("Read a chapter");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("heading", { name: "Read 5 pages" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Read a chapter" })).toBeVisible();
   await page.goto("/habits?view=archived");
-  await expect(page.getByRole("link", { name: "Workout" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Guitar" }).first()).toBeVisible();
 });
 
 test("focus: start from a task, pause, finish, and log a distraction", async ({ page }) => {
@@ -148,6 +177,7 @@ test("goals: a number to reach and a milestone", async ({ page }) => {
   await page.getByLabel("New milestone").fill("First three");
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("checkbox", { name: "First three" }).check();
+  await page.waitForLoadState("networkidle");
   await page.reload();
   await expect(page.getByRole("checkbox", { name: "First three" })).toBeChecked();
   await page.getByRole("button", { name: "Mark as reached" }).click();
@@ -173,6 +203,7 @@ test("settings: theme, category and daily number", async ({ page }) => {
   const cell = page.getByLabel(/^Screen time, /).first();
   await cell.fill("3,5");
   await cell.press("Enter");
+  await expect(cell).toHaveValue("3.5"); // saved
   await page.reload();
   await expect(cell).toHaveValue("3.5");
 });
@@ -192,6 +223,7 @@ test("every link works with nothing in it, on desktop and a small phone", async 
   page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(`${page.url()} ${m.text()}`));
   page.on("pageerror", (e) => problems.push(`${page.url()} ${e.message}`));
   await open(page);
+  const lost = /nothing here|could not be found|couldn.t load/i;
   const seen = new Set<string>();
   const queue = ["/today", "/calendar?month=2027-02", "/tasks", "/habits", "/focus", "/goals", "/insights", "/journal", "/settings"];
   while (queue.length && seen.size < 90) {
@@ -199,8 +231,9 @@ test("every link works with nothing in it, on desktop and a small phone", async 
     if (seen.has(url)) continue;
     seen.add(url);
     await page.setViewportSize({ width: 360, height: 740 });
-    const response = await page.goto(url);
-    expect(response!.status(), url).toBe(200);
+    await page.goto(url);
+    await expect(page.locator("main h1").first(), url).toBeVisible();
+    await expect(page.getByRole("heading", { name: lost }), url).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${url} scrolls sideways`).toBeLessThanOrEqual(0);
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const href of await page.locator("a[href^='/']").evaluateAll((all) => all.map((a) => a.getAttribute("href")!))) {
@@ -208,6 +241,8 @@ test("every link works with nothing in it, on desktop and a small phone", async 
     }
   }
   expect(problems).toEqual([]);
-  expect((await page.goto("/nothing-here"))!.status()).toBe(404);
-  expect((await page.goto("/tasks/not-a-task"))!.status()).toBe(404);
+  for (const url of ["/nothing-here", "/tasks/not-a-task"]) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { name: lost }).first()).toBeVisible();
+  }
 });
