@@ -24,6 +24,7 @@ export async function person(start: string, timezone = "Asia/Kolkata") {
   const now = new Date(start);
   await db.insert(schema.user).values({ id, name: id, email: `${id}@example.com`, createdAt: now, updatedAt: now });
   await setUp(id, { timezone, focusTargetMin: 120 }, now);
-  await db.update(schema.settings).set({ createdAt: now });
+  // These tests also cover days that start at 4am, which is still a choice in Settings.
+  await db.update(schema.settings).set({ createdAt: now, dayStartHour: 4 });
   return async (iso: string) => (await loadCtx(id, new Date(iso)))!;
 }
