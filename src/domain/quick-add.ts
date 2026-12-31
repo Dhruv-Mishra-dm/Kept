@@ -4,6 +4,8 @@ import type { RecurrenceRule } from "./recurrence";
 export interface QuickAdd {
   title: string;
   dueDate?: Day;
+  /** Minutes after midnight. */
+  startMin?: number;
   estimateMin?: number;
   importance?: number;
   categoryId?: string;
@@ -16,8 +18,11 @@ const MO = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|au
 const wd = (s: string) => WEEKDAYS.findIndex((d) => s.toLowerCase().startsWith(d.toLowerCase()));
 const mo = (s: string) => MONTHS.findIndex((m) => s.toLowerCase().startsWith(m.toLowerCase())) + 1;
 
-/** Reads "Finish report fri 90m !high #coding every week"-style input. Put words in quotes to keep them as they are. */
-export function parseQuickAdd(text: string, today: Day, categories: { id: string; name: string }[]): QuickAdd {
+/**
+ * Reads "Finish report fri 90m !high #coding every week"-style input. Put words in quotes to keep them as they are.
+ * `day` is the day it is being written for, when that is not today.
+ */
+export function parseQuickAdd(text: string, today: Day, categories: { id: string; name: string }[], day = today): QuickAdd {
   const quoted: string[] = [];
   let rest = ` ${text.replace(/"([^"]+)"/g, (_, q: string) => `\u0000${quoted.push(q) - 1}\u0000`)} `;
   const found: Omit<QuickAdd, "title"> = { tags: [] };
@@ -51,14 +56,17 @@ export function parseQuickAdd(text: string, today: Day, categories: { id: string
     found.rule = { type: "daily", every: 1 };
   });
 
-  take("(\\d{4}-\\d{2}-\\d{2})", (m) => due(m[1]));
-  const monthDay = (month: number, day: number) => {
-    const build = (year: number) => `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const on = "(?:(?:from|on|by|starting)\\s+)?";
+  const year4 = "(?:,?\\s+(20\\d{2}))?";
+  take(`${on}(\\d{4}-\\d{2}-\\d{2})`, (m) => due(m[1]));
+  const monthDay = (month: number, day: number, inYear?: string) => {
+    const build = (year: number | string) => `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     const year = Number(today.slice(0, 4));
-    return due(build(year) >= today ? build(year) : build(year + 1));
+    return due(build(inYear ?? (build(year) >= today ? year : year + 1)));
   };
-  take(`(\\d{1,2})(?:st|nd|rd|th)?\\s+${MO}`, (m) => monthDay(mo(m[2]), +m[1]));
-  take(`${MO}\\s+(\\d{1,2})(?:st|nd|rd|th)?`, (m) => monthDay(mo(m[1]), +m[2]));
+  take(`${on}(\\d{1,2})[/.](\\d{1,2})[/.](20\\d{2})`, (m) => monthDay(+m[2], +m[1], m[3]));
+  take(`${on}(\\d{1,2})(?:st|nd|rd|th)?\\s+${MO}${year4}`, (m) => monthDay(mo(m[2]), +m[1], m[3]));
+  take(`${on}${MO}\\s+(\\d{1,2})(?:st|nd|rd|th)?${year4}`, (m) => monthDay(mo(m[1]), +m[2], m[3]));
   take("in\\s+(\\d{1,3})\\s+(days?|weeks?)", (m) => due(addDays(today, +m[1] * (m[2].startsWith("w") ? 7 : 1))));
   take("(?:today|tod)", () => due(today));
   take("(?:tomorrow|tmr|tom)", () => due(addDays(today, 1)));
@@ -66,9 +74,15 @@ export function parseQuickAdd(text: string, today: Day, categories: { id: string
   // After the dates, so "fri every week" repeats on Fridays.
   take("every\\s+(week|month)", (m) => {
     if (found.rule) return false;
-    const from = found.dueDate ?? today;
+    const from = found.dueDate ?? day;
     found.rule = m[1].toLowerCase() === "week" ? { type: "weekly", weekdays: [weekday(from)] } : { type: "monthly", day: Number(from.slice(8)) };
   });
+
+  take("(?:at\\s+)?(\\d{1,2})(?::([0-5]\\d))?\\s?(am|pm)", (m) => {
+    if (+m[1] < 1 || +m[1] > 12) return false;
+    found.startMin = ((+m[1] % 12) + (m[3].toLowerCase() === "pm" ? 12 : 0)) * 60 + +(m[2] ?? 0);
+  });
+  if (found.startMin === undefined) take("(?:at\\s+)?([01]?\\d|2[0-3]):([0-5]\\d)", (m) => void (found.startMin = +m[1] * 60 + +m[2]));
 
   const minutes = (value: number) => {
     if (value < 1 || value > 1440) return false;
