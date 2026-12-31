@@ -1,0 +1,19 @@
+{
+  "name": "kept-phone",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "vite": "^8.4.6"
+  }
+}
