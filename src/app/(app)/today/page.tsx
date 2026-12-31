@@ -98,7 +98,10 @@ function Head({ data, yesterday }: { data: TodayData; yesterday: string }) {
 function HabitsToday({ data }: { data: TodayData }) {
   return (
     <section aria-labelledby="habits-title">
-      <h2 id="habits-title" className="h2 mb-1">Habits</h2>
+      <div className="mb-1 flex items-baseline justify-between gap-3">
+        <h2 id="habits-title" className="h2">Habits</h2>
+        <Link className="link text-soft" href="/habits/edit">Edit habits</Link>
+      </div>
       {data.habits.length ? (
         <ul className="-mr-2">{data.habits.map((h) => <HabitTick key={h.habit.id} view={h} day={data.day} streak />)}</ul>
       ) : (
