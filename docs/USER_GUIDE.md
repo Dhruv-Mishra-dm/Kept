@@ -2,9 +2,27 @@
 
 ## Opening Kept
 
-Double-click the **Kept** icon on the desktop. A small "Opening Kept…" sign appears, and the window opens after about two seconds. The first time after switching the computer on can take longer. Closing it stops the app, and everything is already saved. A running focus timer carries on counting, but reminders need the window open. To keep it handy, pin the desktop icon rather than the open window, because only the icon starts the app.
+Double-click the **Kept** icon on the desktop. A small "Opening Kept…" sign appears, and the window opens after about two seconds. The first time after switching the computer on can take longer. Closing it stops the app, and everything is already saved. A running focus timer carries on counting, but reminders on the computer need the window open. To keep it handy, pin the desktop icon rather than the open window, because only the icon starts the app.
 
-There is no account and nothing to set up. Your data stays on this computer.
+There is no account and nothing to set up. Your data stays on this computer, and on your phone if you connect one.
+
+## On your phone
+
+You need an Android phone on the same Wi-Fi as the computer.
+
+1. On the computer, open **Settings**, then **Phone**, and press **Connect a phone**. A square code appears.
+2. Point the phone's camera at it and open the address.
+3. Tap **Download Kept** and open the file. Android asks whether your browser may install apps. Allow it.
+4. Go back to the page and tap **Connect this phone**. Everything from the computer is copied.
+5. Allow notifications when the phone asks, and let Kept keep running if it offers that. Without these, Android can silence reminders.
+
+From then on:
+
+- **Everything works without internet**, also far from home. Changes are swapped when both are on the same Wi-Fi and Kept is open on the computer.
+- **Reminders ring at their exact time**, with the app closed and after a restart of the phone. To check, use **Ring a test in one minute** in the phone's Settings.
+- If you change the same thing on both, the later change wins. Different changes to the same task are both kept.
+- A task added on the computer reaches a closed phone within about 15 minutes. If it is due sooner, open Kept on the phone once.
+- **Disconnect** on either side stops the sharing. Both keep their data.
 
 ## Planning the year
 
@@ -46,7 +64,7 @@ Press **Q** (or Ctrl+K) anywhere and write one line:
 | `#academics` | Category if one matches, otherwise a tag |
 | `every day`, `every mon`, `every weekday`, `every week`, `every month` | Repeat |
 
-The line below the box shows what was understood. Put words in "quotes" to keep them as they are.
+A line with another date stays off today's plan and turns up on its day. The line below the box shows what was understood. Put words in "quotes" to keep them as they are.
 
 ## Tasks
 
@@ -111,5 +129,8 @@ A **rest day** has no score and does not count in averages. **Points and levels*
 |---|---|
 | The icon says something went wrong | Details are in `errors.log` in the folder `%LOCALAPPDATA%\Kept` |
 | The icon stopped working after moving the folder | Run `npm run shortcut` in the new place |
-| No reminders | Turn on notifications in Settings and keep the Kept window open |
-| Wrong day or time | Kept uses the clock and time zone of the computer. Check them in the Windows settings |
+| No reminders on the computer | Turn on notifications in Settings and keep the Kept window open |
+| No reminders on the phone | Open Settings in the phone app. It says what Android is holding back, with a button for each. Some brands have one more battery setting: look for "autostart" or "background" for Kept |
+| The phone does not find the computer | Same Wi-Fi? Is Kept open on the computer? If both are right, scan the code again. Nothing on the phone is lost by that |
+| Windows asks whether Node.js may use the network | Allow it. Without this the phone cannot reach the computer |
+| Wrong day or time | Kept uses the clock and time zone of the device it runs on. Check them in its settings |
