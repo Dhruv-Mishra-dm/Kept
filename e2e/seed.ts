@@ -2,6 +2,7 @@
  *  Usage: DATABASE_URL=file:./.e2e/year.db tsx e2e/seed.ts */
 import { eq } from "drizzle-orm";
 import { runMigrations } from "../scripts/migrate";
+import { addDays } from "../src/domain/dates";
 
 const url = process.env.DATABASE_URL ?? "";
 if (!url.includes(".e2e/")) throw new Error("Refusing to run: DATABASE_URL must point inside .e2e/, never at real data.");
@@ -14,7 +15,6 @@ const pick = <T>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
 
 async function main() {
   await runMigrations();
-  const { auth } = await import("../src/lib/auth");
   const { db, schema } = await import("../src/db");
   const { setUp, listCategories } = await import("../src/server/account");
   const { loadCtx } = await import("../src/server/context");
@@ -27,17 +27,17 @@ async function main() {
   const J = await import("../src/server/journal");
   const { checkAchievements } = await import("../src/server/achievements");
 
-  const { user } = await auth.api.signUpEmail({ body: { name: "Year", email: "year@example.com", password: "correct horse battery" } });
   const DAY = 86_400_000;
   const end = Date.now();
   const at = async (ago: number, hour: number) => {
     const d = new Date(end - ago * DAY);
     d.setUTCHours(hour - 5, 30, 0, 0); // hour o'clock in India
-    return (await loadCtx(user.id, d))!;
+    return (await loadCtx("me", d))!;
   };
   const begin = new Date(end - 365 * DAY);
-  await setUp(user.id, { timezone: "Asia/Kolkata", focusTargetMin: 120 }, begin);
-  await db.update(schema.settings).set({ createdAt: begin, restWeekdays: [0] }).where(eq(schema.settings.userId, user.id));
+  await db.insert(schema.user).values({ id: "me", name: "Me", email: "me@localhost", createdAt: begin, updatedAt: begin });
+  await setUp("me", { timezone: "Asia/Kolkata", focusTargetMin: 120 }, begin);
+  await db.update(schema.settings).set({ createdAt: begin, restWeekdays: [0] }).where(eq(schema.settings.userId, "me"));
 
   const start = await at(365, 9);
   const categories = await listCategories(start);
@@ -103,6 +103,15 @@ async function main() {
   await checkAchievements(today);
   for (const [title, importance, estimateMin] of [["Finish the project outline", 4, 90], ["Study graph problems", 3, 60], ["Email the coordinator", 2, 10]] as const) {
     await T.createTask(today, { title, importance, estimateMin, categoryId: pick(categories).id }, { day: today.today });
+  }
+  // And the year ahead, planned in advance.
+  const ahead = Array.from({ length: 500 }, (_, i) => {
+    const day = addDays(today.today, 1 + (i % 365));
+    return { title: `${pick(verbs)} ${pick(things)}`, dueDate: day, startDate: day, startMin: chance(0.5) ? 60 * pick([6, 9, 14, 18]) : null, categoryId: pick(categories).id };
+  });
+  await T.createTasks(today, ahead);
+  for (const title of ["Practise problems", "Workout", "Read"]) {
+    await T.createTasks(today, [{ title, dueDate: today.today, startMin: 360, rule: { type: "daily", every: 1 } }]);
   }
   console.log("Seeded.", { tasks: await db.$count(schema.tasks), scores: await db.$count(schema.dailyScores), logs: await db.$count(schema.habitLogs) });
 }
