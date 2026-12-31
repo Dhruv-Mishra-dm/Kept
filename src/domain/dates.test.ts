@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, inlineDay, isDay, isTimezone, localDay, localMinutes, startOfWeek, weekday } from "./dates";
+import { addDays, daysBetween, inlineDay, isDay, isTimezone, localDay, localMinutes, sameClock, startOfWeek, weekday } from "./dates";
 
 const at = (iso: string) => new Date(iso);
 
@@ -69,4 +69,11 @@ describe("validation", () => {
 it("keeps names of days and months capitalised mid-sentence", () => {
   const at = (day: string) => inlineDay(day, "2026-12-31");
   expect(["2026-12-31", "2027-01-01", "2026-12-30", "2027-01-04", "2026-12-28"].map(at)).toEqual(["today", "tomorrow", "yesterday", "Mon", "28 Dec"]);
+});
+
+it("knows when two time zones show the same clock, whatever they are called", () => {
+  const now = new Date("2026-12-31T12:00:00Z");
+  expect(sameClock("Asia/Kolkata", "Asia/Calcutta", now)).toBe(true);
+  expect(sameClock("Asia/Kolkata", "Asia/Dubai", now)).toBe(false);
+  expect(sameClock("Europe/London", "Africa/Abidjan", now)).toBe(false); // the same in winter, not in summer
 });
