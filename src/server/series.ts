@@ -28,6 +28,8 @@ export async function materializeSeries(tx: Tx, ctx: Ctx) {
     const [next] = await tx
       .insert(tasks)
       .values({
+        // The same on every device, so two of them cannot make it twice. A dot is safe in an address, a colon is not.
+        id: `${s.id}.${date}`,
         userId: ctx.userId,
         title: last.title,
         description: last.description,
@@ -54,7 +56,7 @@ export async function materializeSeries(tx: Tx, ctx: Ctx) {
     if (steps.length) {
       await tx
         .insert(subtasks)
-        .values(steps.map((x) => ({ userId: ctx.userId, taskId: next.id, title: x.title, sort: x.sort })));
+        .values(steps.map((x, i) => ({ id: `${next.id}.${i}`, userId: ctx.userId, taskId: next.id, title: x.title, sort: x.sort })));
     }
     if (labels.length) await tx.insert(taskTags).values(labels.map((l) => ({ taskId: next.id, tagId: l.tagId })));
   }
