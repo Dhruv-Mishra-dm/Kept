@@ -18,9 +18,22 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { ScoreInputs, ScoreResult, ScoreWeights } from "@/domain/scoring";
 import type { RecurrenceRule } from "@/domain/recurrence";
-import { user } from "./auth-schema";
 
-export * from "./auth-schema";
+const at = (name: string) => integer(name, { mode: "timestamp_ms" });
+
+/**
+ * The one person the app belongs to. There is no sign-in, so the name and email are never used.
+ * Do not change these columns: SQLite would rebuild the table, and every other table is deleted along with it.
+ */
+export const user = sqliteTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
+  image: text("image"),
+  createdAt: at("created_at").notNull(),
+  updatedAt: at("updated_at").notNull(),
+});
 
 const id = () =>
   text("id")
@@ -30,7 +43,6 @@ const owner = () =>
   text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" });
-const at = (name: string) => integer(name, { mode: "timestamp_ms" });
 const createdAt = () =>
   at("created_at")
     .notNull()
@@ -159,6 +171,8 @@ export const tasks = sqliteTable(
     actualMin: integer("actual_min"),
     startDate: text("start_date"),
     dueDate: text("due_date"),
+    /** Minutes after midnight, when the task has a time. */
+    startMin: integer("start_min"),
     /** `missed` is used only for a repeat whose next occurrence arrived first. */
     status: text("status", { enum: ["open", "done", "missed", "archived"] }).notNull().default("open"),
     postponeCount: integer("postpone_count").notNull().default(0),
