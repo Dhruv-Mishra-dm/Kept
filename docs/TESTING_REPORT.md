@@ -7,15 +7,14 @@ Run on 31 December 2026, on one Windows 11 computer with Node.js 24 and Google C
 | Check | Result |
 |---|---|
 | Lint and types | Clean |
-| Unit and integration tests | **153 of 153** |
-| The same tests with the computer set to UTC, India, New York and Kiritimati | 153 of 153 in each |
-| Browser tests on the production build | **12 of 12** |
+| Unit and integration tests | **173 of 173** |
+| The same tests with the computer set to UTC, India, New York and Kiritimati | 173 of 173 in each |
+| Browser tests on the production build | **15 of 15** |
 | Every page with a year of made-up data: desktop light, desktop dark, phone | 54 page loads, no errors, no sideways scrolling |
-| Slowest server response in that run (1,170 tasks, 342 scored days) | 74 ms |
-| Accessibility scan (axe-core, WCAG 2.2 AA) of every page, both themes, two sizes | One finding, explained below |
+| Slowest page with 1,677 tasks, 500 of them planned ahead, and 342 scored days | 80 ms (Today). The calendar takes 25 ms |
+| Accessibility scan (axe-core, WCAG 2.2 AA) of every page, both themes, two sizes | One finding, explained below. Today, Calendar, Tasks and Settings were scanned again after the calendar was added: none |
 | Clean copy: `npm ci`, setup, build, start | Works |
-| `npm run dev`, signing up and opening every section | Works, no console errors |
-| `npm start` through the computer's network address, phone-sized | Works with `TRUSTED_ORIGINS` set |
+| Database update on a copy of a real file from before | Only the four sign-in tables are gone, integrity check passes |
 | Desktop icon on Windows 11 | Opens in about 2 seconds, three quick clicks give one window, closing the window stops the app, and a port in use gives a readable message |
 | Design checker (Impeccable) | No findings |
 
@@ -31,23 +30,17 @@ Repeat with `npm test`, then `npm run build && npm run test:e2e`.
 | Points | Eight completions at the same moment pay once. Undo and redo does not get past the caps |
 | Habits | Weekly habits, amounts, limits, reserve days, streaks, strength |
 | Repeats | One per date, no pile-up, month ends, stop and delete |
-| Time | Work after midnight, clock changes, time zones |
-| Accounts | One user cannot read or change another's data. Export has only your own rows. Deleting an account leaves nothing |
-| Browser | A whole day from plan to close, tasks, repeats, habits with a reminder, focus, goals, theme, password change, sign out, export, account deletion, every link on an empty account, a tab left open overnight, and the end of a focus session seen from another page |
+| Time | Work after midnight, clock changes, time zones, following the device to another zone |
+| Planning ahead | Tasks appear on their own day, in order of time, and only once. A change of date or time moves them. Repeats are drawn for the whole year. A list is saved completely or not at all |
+| Owner | Created on the first start, once. Data from before the sign-in was removed is taken over |
+| Browser | A whole day from plan to close, tasks, repeats, habits with a reminder, focus, goals, theme, export, planning a day, a repeat and a pasted list in the calendar, every link with nothing in the app, a tab left open overnight, and the end of a focus session seen from another page |
 
-## Security checks by hand
-
-On a production copy with rate limits on:
+## Security checks
 
 | Tried | Answer |
 |---|---|
-| Any page signed out | Sent to sign in |
-| Export signed out | 401 |
-| 11 wrong passwords in a row | 401 for the first 8, then 429 |
-| A sign-in request from another site, with and without a session cookie | 403 |
-| A 9-character password | Refused. 10 characters are accepted |
-| Running without a secret | The app refuses to serve pages |
-| Old password after a reset | Refused, and the new one works |
+| Opening a page or the export under another name than `localhost` or `127.0.0.1` | Refused, no data |
+| Connecting from another device | Not possible: the server listens on `127.0.0.1` only |
 | A backup taken while running | Opens, passes SQLite's integrity check |
 
 ## Problems found and fixed
@@ -62,6 +55,8 @@ Found by tests, by looking at every screen, or in review:
 - In a tab that stayed visible overnight, the first tick of the morning would have been saved to yesterday. The page now moves to the new day by itself, but waits while you are typing.
 - The end of a focus session was announced only on the Focus page.
 - Clicking the desktop icon again while it was starting made two copies collide: 37 seconds and a false error. Only one start runs at a time now.
+- With more than 200 open tasks, the list was cut before it was sorted, so an urgent older one could be missing.
+- Today listed the same task under the plan and under deadlines.
 - The day page could show "81.5" next to a score of 81.
 - "every week" was not understood in quick add.
 - Dates in the middle of a sentence lost their capital: "28 dec".
@@ -74,10 +69,9 @@ On a phone, the habit month scrolls sideways under the column of names, so the d
 
 ## Not tested
 
-- **Hosting.** Turso, Vercel and HTTPS have not been tried.
 - **Other browsers.** Only Chrome. No Safari, Firefox or a real phone: phone results come from Chrome imitating one.
 - **A screen reader.** The automatic scan does not replace one.
 - **Real use over time.** The year of data was generated. Whether the weights feel right is something only daily use can show.
 - **Many users at once.** It is built for one person.
-- The page scan, timings and accessibility scan were run just before two of the fixes above (the open tab and the focus alert), which add nothing visible. All other tests were run after them.
+- The scan of every page at three sizes was run before the calendar was added. Everything else was run after it.
 - `npm audit` lists 4 moderate issues in a development tool (`drizzle-kit`). They are not in the running app and are not fixed.
