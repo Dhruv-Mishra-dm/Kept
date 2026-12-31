@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { add, join } from "./helpers";
+import { add, open } from "./helpers";
 
 test("a whole day: plan, commit, finish, close", async ({ page }) => {
-  await join(page, ["Read for 10 minutes"]);
+  await open(page, ["Read for 10 minutes"]);
   await add(page, "Finish the report 60m !high");
   await add(page, "Water the plants !low");
   const report = page.getByRole("checkbox", { name: "Done: Finish the report" });
@@ -37,8 +37,12 @@ test("a whole day: plan, commit, finish, close", async ({ page }) => {
   await expect(page.locator("header").getByText("Strong")).toBeVisible();
 });
 
-test("signed-out visitors only see the sign-in page", async ({ page, request }) => {
-  await page.goto("/today");
-  await expect(page).toHaveURL(/\/(login|signup)$/);
-  expect((await request.get("/api/export")).status()).toBe(401);
+test("opens straight away, and only for this computer", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByLabel(/password|email/i)).toHaveCount(0);
+  expect((await request.get("/api/export")).status()).toBe(200);
+  // A website that points its own name at this computer gets nothing.
+  expect((await request.get("/api/export", { headers: { host: "example.com" } })).status()).toBe(500);
+  expect(await (await request.get("/today", { headers: { host: "example.com" } })).text()).not.toContain("What is today for?");
 });
