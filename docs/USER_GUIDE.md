@@ -58,6 +58,7 @@ The line below the box shows what was understood. Put words in "quotes" to keep 
 
 ## Habits
 
+- **Edit habits**, on Today and on the Habits page, lists them all: click a name to change it, remove one, or add another. **Details** has the days, reminder and target. Removed habits wait under Archived.
 - **Do it** habits are kept by doing them, **avoid** habits by staying at or under a limit.
 - Count an amount and you get partial credit: 5 of 10 pages is 50%.
 - **Reserve days:** two a month for each habit. They protect the streak and are left out of the score.
