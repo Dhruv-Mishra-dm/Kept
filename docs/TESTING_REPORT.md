@@ -26,6 +26,7 @@ Repeat with `npm test`, then `npm run build && npm run test:e2e`, then `npx play
 
 | Tried | Result |
 |---|---|
+| The Connect button on the page in Chrome, with the app closed and with it open | The app asks, connects and copies everything. In version 1.0 it only opened, see below |
 | A reminder with the app closed, in flight mode | Rang 1 second after the minute |
 | A reminder after a restart of the phone, without opening the app | Rang on time |
 | A reminder that came due while the phone was off | Shown 8 seconds after it was on again |
@@ -102,6 +103,7 @@ Found in the bug hunt after the phone app was built:
 - Scanning the code a second time replaced changes that had not been sent yet.
 - A computer restored from an old backup did not get the newer changes back from the phone.
 - Android's Back button changed the page behind an open box instead of closing it.
+- Version 1.0, built from a fresh copy, lacked the part that hears the Connect button, so a phone could not connect. Found on the first real phone. The build now includes it.
 - The time box in the calendar was blank on Android, without a hint what it is for.
 - Taking in a year of data when a phone connects was slow. It is eight times faster now.
 
