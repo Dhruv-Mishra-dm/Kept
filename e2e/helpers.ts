@@ -1,16 +1,20 @@
+import { createClient } from "@libsql/client";
 import { expect, type Page } from "@playwright/test";
 
-let n = 0;
-export async function join(page: Page, habits: string[] = []) {
-  await page.goto("/signup");
-  await page.getByLabel("Name").fill("Test Person");
-  await page.getByLabel("Email").fill(`person-${Date.now()}-${++n}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Three settings" })).toBeVisible();
-  for (const h of habits) await page.getByLabel(h).check();
-  await page.getByRole("button", { name: "Start" }).click();
+/** Opens the app as it is on the very first start: no data, and nothing to fill in. */
+export async function open(page: Page, habits: string[] = []) {
+  const db = createClient({ url: process.env.DATABASE_URL!, timeout: 5000 });
+  await db.execute("delete from user"); // every other row hangs off this one
+  db.close();
+  await page.goto("/today");
   await expect(page.getByRole("heading", { name: "What is today for?" })).toBeVisible();
+  for (const habit of habits) {
+    await page.goto("/habits/new");
+    await page.getByLabel("Habit", { exact: true }).fill(habit);
+    await page.getByRole("button", { name: "Add habit" }).click();
+    await expect(page).toHaveURL(/\/habits$/);
+  }
+  if (habits.length) await page.goto("/today");
 }
 
 export async function add(page: Page, text: string) {
