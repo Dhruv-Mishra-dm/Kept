@@ -36,12 +36,12 @@ erDiagram
 
 | Table | One row is | Worth knowing |
 |---|---|---|
-| `user`, `session`, `account`, `verification`, `rate_limit` | Sign-in data | Managed by Better Auth |
+| `user` | The one owner | Every other row hangs off it. Name and email are not used. Its columns must not change: SQLite would rebuild the table and delete everything linked to it |
 | `settings` | A user's preferences | `settled_through` is the last day whose score is stored |
 | `categories`, `tags` | A label | Names are unique per user. Categories are archived, not deleted |
 | `goals`, `milestones`, `goal_logs` | A goal, a step in it, an amount logged | `progress_mode` is `work` or `number` |
 | `series` | The rule of a repeating task | Occurrences are ordinary tasks |
-| `tasks` | A task, or one occurrence | `missed` is only for a repeat overtaken by the next one |
+| `tasks` | A task, or one occurrence | `start_min` is the time, in minutes after midnight. `missed` is only for a repeat overtaken by the next one |
 | `subtasks`, `task_tags` | A step, a tag on a task | |
 | `days` | A day the user touched | Commit and close times, rest, mood, energy, journal text |
 | `plan_items` | A task on a day's plan | Holds a **copy** of title, importance, estimate and slot. Scoring reads this copy |
