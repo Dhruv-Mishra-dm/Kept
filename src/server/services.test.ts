@@ -3,7 +3,7 @@ import { migrateTestDb, person } from "./testing";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { computeScore } from "@/domain/scoring";
-import { exportAll, updateSettings } from "./account";
+import { ensureOwner, exportAll, updateSettings } from "./account";
 import { checkAchievements } from "./achievements";
 import { finishSession, logSession, setPaused, startSession } from "./focus";
 import { addMilestone, createGoal, listGoals, logProgress, setGoalStatus, setMilestoneDone, updateGoal } from "./goals";
@@ -12,7 +12,8 @@ import { getAnalytics, getKeptRate, getPatterns, getRecords, getStreak, getWeek 
 import { saveReview } from "./journal";
 import { addToPlan, arrangePlan, commitPlan, getLeftovers, getPlan, moveItem, removeFromPlan, reopenPlan, setRest } from "./plan";
 import { liveScore, rollover, scoresBetween, storedScore } from "./score";
-import { createTask, deleteTask, duplicateTask, getTask, listTasks, setTaskDone, updateTask } from "./tasks";
+import { getCalendar } from "./calendar";
+import { createTask, createTasks, deleteTask, duplicateTask, getTask, listTasks, setTaskDone, updateTask } from "./tasks";
 import { getLevel, recentXp } from "./xp";
 
 beforeAll(migrateTestDb);
@@ -443,4 +444,99 @@ it("removes everything when the account is deleted", async () => {
   await db.delete(schema.user).where(eq(schema.user.id, ctx.userId));
   expect(await db.$count(schema.tasks, eq(schema.tasks.userId, ctx.userId))).toBe(0);
   expect(await db.$count(schema.planItems, and(eq(schema.planItems.userId, ctx.userId)))).toBe(0);
+});
+
+describe("tasks scheduled ahead", () => {
+  const plan = async (ctx: Parameters<typeof getPlan>[0]) => (await getPlan(ctx, ctx.today)).items.map((r) => [r.item.title, r.item.startMin]);
+
+  it("appear on their own day by themselves, in order of time", async () => {
+    const at = await person(morning(1));
+    await createTasks(await at(morning(1)), [
+      { title: "Evening run", dueDate: "2026-06-03", startDate: "2026-06-03", startMin: 1080 },
+      { title: "Any time", dueDate: "2026-06-03", startDate: "2026-06-03" },
+      { title: "Early call", dueDate: "2026-06-03", startDate: "2026-06-03", startMin: 420 },
+      { title: "Later", dueDate: "2026-06-04", startDate: "2026-06-04" },
+    ]);
+    const before = await at(morning(2));
+    await rollover(before);
+    expect(await plan(before)).toEqual([]);
+    const ctx = await at(morning(3));
+    await rollover(ctx);
+    expect(await plan(ctx)).toEqual([["Early call", 420], ["Evening run", 1080], ["Any time", null]]);
+    // Taking one off the plan is a decision, so it does not come back on the next page load.
+    await removeFromPlan(ctx, (await getPlan(ctx, ctx.today)).items[2].item.id);
+    await rollover(await at(night(3)));
+    expect(await plan(ctx)).toHaveLength(2);
+  });
+
+  it("go straight onto the plan when they are for today, and follow a change of date or time", async () => {
+    const at = await person(morning(1));
+    const ctx = await at(morning(1));
+    await createTasks(ctx, [{ title: "Now", dueDate: ctx.today }, { title: "Soon", dueDate: "2026-06-05" }]);
+    expect(await plan(ctx)).toEqual([["Now", null]]);
+    const [now, soon] = ["Now", "Soon"].map(async (t) => (await listTasks(ctx, { view: "open" })).find((r) => r.task.title === t)!.task.id);
+    await updateTask(ctx, await soon, { title: "Soon", dueDate: ctx.today, startMin: 600 });
+    await updateTask(ctx, await now, { title: "Now", dueDate: "2026-06-09" });
+    expect(await plan(ctx)).toEqual([["Soon", 600]]);
+    await updateTask(ctx, await soon, { title: "Soon", dueDate: ctx.today, startMin: 660 });
+    expect(await plan(ctx)).toEqual([["Soon", 660]]);
+  });
+
+  it("wait for their new day when the date is changed", async () => {
+    const ctx = await (await person(morning(1)))(morning(1));
+    await createTasks(ctx, [{ title: "Exam", dueDate: "2026-07-15", startDate: "2026-07-15" }]);
+    const [{ task }] = await listTasks(ctx, { view: "later" });
+    await updateTask(ctx, task.id, { title: "Exam", dueDate: "2026-06-20", startDate: "2026-07-15" });
+    expect((await getTask(ctx, task.id))!.task).toMatchObject({ dueDate: "2026-06-20", startDate: "2026-06-20" });
+  });
+
+  it("never hide something urgent behind a long list", async () => {
+    const ctx = await (await person(morning(1)))(morning(1));
+    await createTasks(ctx, [{ title: "Urgent", importance: 4, dueDate: "2026-06-02" }]);
+    await createTasks(ctx, Array.from({ length: 300 }, (_, i) => ({ title: `Idea ${i}`, importance: 1 })));
+    const rows = await listTasks(ctx, { view: "open" }, 200);
+    expect(rows).toHaveLength(200);
+    expect(rows[0].task.title).toBe("Urgent");
+  });
+
+  it("are saved together or not at all", async () => {
+    const ctx = await (await person(morning(1)))(morning(1));
+    await expect(createTasks(ctx, [{ title: "Good" }, { title: "Bad", categoryId: "not-mine" }])).rejects.toThrow();
+    expect(await db.$count(schema.tasks, eq(schema.tasks.userId, ctx.userId))).toBe(0);
+  });
+
+  it("show on the calendar, with repeats drawn for the whole year", async () => {
+    const at = await person(morning(1));
+    const ctx = await at(morning(1));
+    await createTasks(ctx, [
+      { title: "Exam", dueDate: "2027-03-15", startMin: 600 },
+      { title: "Gym", dueDate: "2027-01-01", startMin: 360, rule: { type: "weekly", weekdays: [1, 5] } },
+    ]);
+    const march = await getCalendar(ctx, "2027-03-01", "2027-03-31");
+    expect(march.filter((e) => e.title === "Exam")).toMatchObject([{ day: "2027-03-15", startMin: 600, repeats: false, ahead: false }]);
+    expect(march.filter((e) => e.title === "Gym").map((e) => e.day)).toEqual([
+      "2027-03-01", "2027-03-05", "2027-03-08", "2027-03-12", "2027-03-15", "2027-03-19", "2027-03-22", "2027-03-26", "2027-03-29",
+    ]);
+    const january = (await getCalendar(ctx, "2027-01-01", "2027-01-08")).filter((e) => e.title === "Gym");
+    expect(january.map((e) => [e.day, e.ahead])).toEqual([["2027-01-01", false], ["2027-01-04", true], ["2027-01-08", true]]);
+    const first = await at("2027-01-01T03:30:00Z");
+    await rollover(first);
+    expect(await plan(first)).toEqual([["Gym", 360]]);
+    // The next occurrence keeps its time.
+    const next = await at("2027-01-04T03:30:00Z");
+    await rollover(next);
+    expect(await plan(next)).toEqual([["Gym", 360]]);
+  });
+});
+
+it("finds or creates the one person the app belongs to, with a day that runs from midnight", async () => {
+  await db.delete(schema.user);
+  const made = await ensureOwner("Asia/Kolkata");
+  expect(await ensureOwner("Europe/Paris")).toBe(made);
+  expect(await db.$count(schema.user)).toBe(1);
+  expect(await db.query.settings.findFirst()).toMatchObject({ userId: made, timezone: "Asia/Kolkata", dayStartHour: 0 });
+  // An account left over from before, never set up, is taken over instead of adding a second.
+  for (const table of [schema.settings, schema.categories, schema.metrics]) await db.delete(table);
+  expect(await ensureOwner("Asia/Kolkata")).toBe(made);
+  expect(await db.$count(schema.settings)).toBe(1);
 });
