@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "@/db";
-import { addDays, type Day } from "@/domain/dates";
+import { addDays, clock, type Day } from "@/domain/dates";
 import { priorityRank } from "@/domain/priority";
 import { assertEditable, type Ctx, UserError } from "./context";
 import { isRest, rescore } from "./score";
@@ -72,6 +72,15 @@ export async function getSuggestions(ctx: Ctx, limit = 8) {
   ]);
   const skip = new Set([...planned.map((p) => p.id), ...left.map((l) => l.task.id)]);
   return open.filter((r) => !skip.has(r.task.id)).slice(0, limit);
+}
+
+/** What is still to do today at a set time, for the reminders. */
+export async function timedTasks(ctx: Ctx) {
+  const rows = await db
+    .select({ id: planItems.id, title: planItems.title, startMin: planItems.startMin })
+    .from(planItems)
+    .where(and(eq(planItems.userId, ctx.userId), eq(planItems.day, ctx.today), eq(planItems.outcome, "open"), isNotNull(planItems.startMin)));
+  return rows.map((r) => ({ id: r.id, title: r.title, at: clock(r.startMin!) }));
 }
 
 export async function addToPlan(ctx: Ctx, taskId: string, day: Day) {
