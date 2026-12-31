@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The built phone app. Its source is checked.
+    "phone/dist/**",
+    "phone/android/**",
   ]),
 ]);
 
