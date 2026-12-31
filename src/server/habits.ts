@@ -39,6 +39,7 @@ export async function updateHabit(ctx: Ctx, id: string, input: HabitInput) {
   });
 }
 
+export const renameHabit = (ctx: Ctx, id: string, title: string) => db.update(habits).set({ title }).where(mine(ctx, id));
 export const archiveHabit = (ctx: Ctx, id: string, archived: boolean) =>
   db.update(habits).set({ archivedAt: archived ? ctx.now : null }).where(mine(ctx, id));
 export const deleteHabit = (ctx: Ctx, id: string) => db.delete(habits).where(mine(ctx, id));
