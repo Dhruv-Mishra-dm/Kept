@@ -4,22 +4,32 @@
 
 Double-click the **Kept** icon on the desktop. A small "Opening Kept…" sign appears, and the window opens after about two seconds. The first time after switching the computer on can take longer. Closing it stops the app, and everything is already saved. A running focus timer carries on counting, but reminders need the window open. To keep it handy, pin the desktop icon rather than the open window, because only the icon starts the app.
 
-The first time, create an account. The email is only your login name: nothing is ever sent, so it does not have to be real. Your data stays on this computer.
+There is no account and nothing to set up. Your data stays on this computer.
+
+## Planning the year
+
+Open **Calendar**, pick a month at the top and tap a day. Type a task and press Enter. The box stays ready for the next one, so a week takes a minute.
+
+- **Time and repeat** sit under the box. You can also type them: `Gym every mon, wed 6am`.
+- **Paste a list** to add many at once, one task a line. A line can name its own day: `Physics exam 15 mar 2027 10am`. Lines without a date go on the day you picked.
+- **Repeats** show on every coming date with a dashed box. Each becomes a real task when its day comes.
+- Planned tasks stay out of the way until their day. Then they are already on Today, earliest first.
+- To change a date or time, click the task. The menu beside it skips one date or stops the repeat.
 
 ## The daily loop
 
 **Morning, about two minutes.** Open Today.
 
-1. If something was left over, choose **today**, **another day** or **drop** for each one.
+1. What you planned for today in the calendar is already there. If something was left over from before, choose **today**, **another day** or **drop** for each one.
 2. Add tasks from the list below the plan, or press **Q** to write a new one.
 3. Mark up to three with the highlighter. They decide how high the day can score.
-4. Compare the total with what you usually finish, then **Commit to this plan**.
+4. Compare the total with what you usually finish, then **Commit to this plan**. If you skip this, ticking the first task does it for you.
 
 **During the day.** Tick tasks and habits as you go. If a task had an estimate, type how long it took. Anything you add after committing is marked "Added later".
 
-**Night, under a minute.** Press **Close the day**. Every field is optional. The score is stored, and you can still correct it until the end of the next day.
+**Night.** The day ends by itself at midnight and its score is stored. If you like, press **Close the day** first to write a few words about it. You can still correct things until the end of the next day.
 
-A day starts at 4am, so work finished at 1am belongs to the evening before. You can change this in Settings.
+A day runs from midnight to midnight by the clock where you are, and it follows you to another time zone. If you often work past midnight, Settings can start the day later.
 
 ## Quick add
 
@@ -29,7 +39,8 @@ Press **Q** (or Ctrl+K) anywhere and write one line:
 
 | Write | Meaning |
 |---|---|
-| `today`, `tomorrow`, `fri`, `12 mar` | Deadline |
+| `today`, `tomorrow`, `fri`, `12 mar`, `15 mar 2027` | Date |
+| `7am`, `18:30` | Time |
 | `45m`, `1h30m` | Estimate |
 | `!low` `!medium` `!high` `!critical` | Importance |
 | `#academics` | Category if one matches, otherwise a tag |
@@ -92,7 +103,6 @@ A **rest day** has no score and does not count in averages. **Points and levels*
 - **Daily numbers:** sleep, weight or anything else you measure once a day. Never scored. Type past values straight into the Journal.
 - **Weekly rest days**
 - **Export:** everything as JSON, or tasks as CSV.
-- **Delete account:** asks for your password and removes everything at once.
 
 ## When something is off
 
@@ -100,8 +110,5 @@ A **rest day** has no score and does not count in averages. **Points and levels*
 |---|---|
 | The icon says something went wrong | Details are in `errors.log` in the folder `%LOCALAPPDATA%\Kept` |
 | The icon stopped working after moving the folder | Run `npm run shortcut` in the new place |
-| Forgot the password | `npm run password:reset -- you@example.com` |
-| "Too many requests" when signing in | Wait a minute |
-| Can't sign in from a phone | Add the address to `TRUSTED_ORIGINS` and use `npm start`, not `npm run dev` (see the README) |
-| No reminders | Turn on notifications in Settings and keep the tab open. Browsers allow them on `localhost` and `https` only |
-| Wrong day or time | Check the time zone and day start in Settings |
+| No reminders | Turn on notifications in Settings and keep the Kept window open |
+| Wrong day or time | Kept uses the clock and time zone of the computer. Check them in the Windows settings |
