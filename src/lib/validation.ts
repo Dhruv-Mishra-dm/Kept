@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isDay, isTimezone } from "@/domain/dates";
+import { isDay } from "@/domain/dates";
 
 export const zId = z.string().min(1).max(64);
 export const zDay = z.string().refine(isDay, "Pick a real date.");
@@ -29,6 +29,7 @@ export const zTask = z
     estimateMin: optional(zMinutes),
     startDate: optional(zDay),
     dueDate: optional(zDay),
+    startMin: optional(z.number().int().min(0).max(1439)),
     tags: z.array(text(30).min(1)).max(10).optional(),
     rule: optional(zRule),
   })
@@ -89,7 +90,6 @@ export const zReview = z.object({
 });
 
 export const zSettings = z.object({
-  timezone: z.string().refine(isTimezone, "Pick a time zone from the list."),
   dayStartHour: z.number().int().min(0).max(8),
   weekStartsOn: z.union([z.literal(0), z.literal(1), z.literal(6)]),
   focusTargetMin: z.number().int().min(0).max(360, "Six hours of focus a day is the most the app will aim for."),
