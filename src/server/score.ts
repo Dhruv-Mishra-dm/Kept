@@ -5,6 +5,7 @@ import { dueCredit } from "@/domain/habits";
 import { ALGORITHM, computeScore, type ScoreInputs, type ScoreResult } from "@/domain/scoring";
 import { type Ctx, weightsOf } from "./context";
 import { materializeSeries } from "./series";
+import { planScheduled } from "./tasks";
 
 const { dailyScores, days, focusSessions, goals, habitLogs, habits, planItems, settings, tasks } = schema;
 type Q = Db | Tx;
@@ -170,6 +171,7 @@ export async function rollover(ctx: Ctx): Promise<void> {
       await storeScore(tx, ctx, day);
     }
     await materializeSeries(tx, ctx);
+    await planScheduled(tx, ctx);
     await tx.update(settings).set({ settledThrough: yesterday }).where(eq(settings.userId, ctx.userId));
   });
   ctx.settings.settledThrough = yesterday;
