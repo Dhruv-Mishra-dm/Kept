@@ -94,6 +94,9 @@ export const removeMetric = action(byId, async (ctx, i) => {
 
 // Habits
 export const createHabit = action(zHabit, (ctx, i) => habits.createHabit(ctx, i));
+export const renameHabit = action(z.object({ id: zId, title: z.string().trim().min(1, "Give it a name.").max(200) }), async (ctx, i) => {
+  await habits.renameHabit(ctx, i.id, i.title);
+});
 export const editHabit = action(z.object({ id: zId, habit: zHabit }), (ctx, i) => habits.updateHabit(ctx, i.id, i.habit));
 export const archiveHabit = action(z.object({ id: zId, archived: z.boolean() }), async (ctx, i) => {
   await habits.archiveHabit(ctx, i.id, i.archived);
