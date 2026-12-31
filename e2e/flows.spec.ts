@@ -131,6 +131,19 @@ test("habits: rename, add and remove on one page", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Guitar" }).first()).toBeVisible();
 });
 
+test("long names stay inside a narrow screen", async ({ page }) => {
+  const long = "Watch the whole lecture about pointers and arrays, then solve all of the exercises (example.org/courses/programming/lecture-04)";
+  await open(page, [long]);
+  await add(page, `"${long}"`);
+  await add(page, `"${long}" tomorrow #Academics`);
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const path of ["/today", "/calendar", "/tasks", "/habits", "/insights"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect([path, await page.evaluate(() => document.documentElement.scrollWidth)]).toEqual([path, 360]);
+  }
+});
+
 test("focus: start from a task, pause, finish, and log a distraction", async ({ page }) => {
   await open(page);
   await add(page, "Read chapter four");
