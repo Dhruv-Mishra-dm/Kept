@@ -24,6 +24,7 @@ src/server/       Services: everything that touches the database. Take a Ctx.
 src/app/actions.ts  Every change the browser can ask for
 src/app/(app)/    Pages
 src/components/   Shared interface parts
+phone/            The Android app: the same pages and services, built with Vite and Capacitor
 scripts/          Setup, migrations, backup, desktop icon
 drizzle/          SQL migrations
 e2e/              Browser tests, and a year of made-up data for checking charts
@@ -35,7 +36,21 @@ e2e/              Browser tests, and a year of made-up data for checking charts
 
 **Changing.** The browser calls a Server Action. `action(schema, run)` does the same four things every time: load the owner, check the input, run the service, refresh the page data. It returns `{ ok: true }` or `{ ok: false, error }`.
 
-There is no separate REST API, because nothing else would call it. One route exists, `/api/export`, for downloads.
+There is no separate REST API, because nothing else would call it. Two small routes exist: `/api/export` for downloads, and `/api/news`, which tells an open window that the phone brought something.
+
+## The phone
+
+The phone app is the same code, not a second app. `phone/vite.config.ts` swaps the few parts that need a server for small stand-ins in `phone/src/`: the router, the database driver (SQLite on the phone), and the session. Actions and services run on the phone itself, so nothing in it needs a connection.
+
+**Reminders.** After every change the app hands Android a list of what is due (`src/server/upcoming.ts`). `Alarms.java` keeps one exact alarm for the next one, sets it again after a restart or a change of clock, and shows late what was missed while the phone was off. `Fetch.java` asks the computer for a newer list about every 15 minutes while the app is closed.
+
+**Keeping two copies the same** (`src/server/sync.ts`):
+
+- Triggers in the database note when each field was last changed, and on which device. No service has to remember to do it.
+- To swap, each side sends the rows that changed since last time. For every field the later change wins, so different edits to one task are both kept. Deleted rows leave a mark, so they do not come back.
+- What the app does by itself at midnight counts as older than anything a person did. A task ticked on the phone at night stays ticked, even if the computer had already marked it as missed.
+- Some places can hold only one thing: a rank in the top three, a running timer, a name. Both sides then come to the same answer by the same rule.
+- After each swap the two compare a short summary of what they know. If it differs, they compare everything.
 
 ## Whose data
 
@@ -76,6 +91,7 @@ The queue lives in one process. Several servers sharing one database need Turso,
 | Risk | What is done |
 |---|---|
 | Other people opening it | There is no sign-in. The server listens on `127.0.0.1` only, so nothing else on the network can connect |
+| Strangers on the Wi-Fi, once a phone is connected | A separate small server on port 3211 (`src/server/phone.ts`) answers only messages sealed with the key from the code (AES-256-GCM, `src/lib/seal.ts`). Everyone else gets a page with the phone app, or nothing |
 | A website pointing its own name at this computer | Requests under any name other than `localhost` or `127.0.0.1` are refused |
 | Requests from other sites | Next.js checks the origin of every Server Action. Reading answers across sites is blocked by the browser |
 | Scripts in text | User text is never rendered as HTML. A content security policy limits scripts to the app's own |
@@ -86,7 +102,7 @@ The queue lives in one process. Several servers sharing one database need Turso,
 
 ## Privacy
 
-No analytics and no outside requests. Fonts are served by the app. The database file, backups and `.env` are excluded from version control.
+No analytics and no outside requests. Fonts are served by the app. The phone and the computer speak only to each other. The database file, backups, `.env` and the signing key of the phone app are excluded from version control.
 
 ## Trade-offs worth knowing
 
@@ -95,4 +111,5 @@ No analytics and no outside requests. Fonts are served by the app. The database 
 | Every page is built per request, nothing is cached | More work per page. Measured under 80 ms with a year of data |
 | Settling on visit, not on a schedule | The first visit after a long break does more work |
 | Analytics are computed from raw rows | Fine for years of one person's data. Would need summary tables for many users |
-| One computer | The app needs its own server running, so a phone cannot use it yet |
+| Two full copies instead of one server | The phone works anywhere, but the two must agree afterwards. That is the hardest code in the app, so random edits on three devices are part of the tests |
+| The computer has the last word on the score of a finished day | Two devices would settle a day from different knowledge. A phone away for days shows its own number until they meet |
