@@ -39,7 +39,7 @@ It measures **promises kept, not activity**. The three things you said mattered 
 - Runs on a laptop with no account, sign-in or paid service.
 - No fabricated data anywhere. Empty states stay empty.
 - Terminology: *most important tasks* (top three), *plan*, *commit*, *close the day*, *reserve day*, *rest day*, *kept rate*.
-- Not built, and not implied in the interface: calendar sync, push notifications, AI features, native apps.
+- Not built, and not implied in the interface: calendar sync, AI features, an iPhone app.
 
 ## Brand Commitments
 
