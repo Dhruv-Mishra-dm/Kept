@@ -25,7 +25,7 @@ export function QuickAdd({ today, categories }: { today: string; categories: { i
   const path = usePathname();
 
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = () => { setPlan(null); setOpen(true); };
     const onKey = (e: KeyboardEvent) => {
       const combo = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
       const letter = e.key === "q" && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target);
@@ -44,7 +44,7 @@ export function QuickAdd({ today, categories }: { today: string; categories: { i
 
   const found = parseQuickAdd(text, today, categories);
   const { tags, rule, ...rest } = found;
-  const onPlan = plan ?? (path === "/today" || found.dueDate === today);
+  const onPlan = plan ?? (found.dueDate ? found.dueDate === today : path === "/today");
   const read = [
     found.dueDate && `Due ${inlineDay(found.dueDate, today)}`,
     found.startMin !== undefined && `at ${clock(found.startMin)}`,
@@ -76,7 +76,7 @@ export function QuickAdd({ today, categories }: { today: string; categories: { i
           placeholder="Finish report fri 90m !high #college"
           value={text}
           maxLength={300}
-          autoFocus
+          data-focus
           onChange={(e) => setText(e.target.value)}
         />
         <p className="mt-2 min-h-11 text-soft" aria-live="polite">
