@@ -9,7 +9,7 @@ Run on 31 December 2026, on one Windows 11 computer with Node.js 24 and Google C
 | Lint and types | Clean |
 | Unit and integration tests | **173 of 173** |
 | The same tests with the computer set to UTC, India, New York and Kiritimati | 173 of 173 in each |
-| Browser tests on the production build | **15 of 15** |
+| Browser tests on the production build | **16 of 16** |
 | Every page with a year of made-up data: desktop light, desktop dark, phone | 54 page loads, no errors, no sideways scrolling |
 | Slowest page with 1,677 tasks, 500 of them planned ahead, and 342 scored days | 80 ms (Today). The calendar takes 25 ms |
 | Accessibility scan (axe-core, WCAG 2.2 AA) of every page, both themes, two sizes | One finding, explained below. Today, Calendar, Tasks and Settings were scanned again after the calendar was added: none |
@@ -33,7 +33,7 @@ Repeat with `npm test`, then `npm run build && npm run test:e2e`.
 | Time | Work after midnight, clock changes, time zones, following the device to another zone |
 | Planning ahead | Tasks appear on their own day, in order of time, and only once. A change of date or time moves them. Repeats are drawn for the whole year. A list is saved completely or not at all |
 | Owner | Created on the first start, once. Data from before the sign-in was removed is taken over |
-| Browser | A whole day from plan to close, tasks, repeats, habits with a reminder, focus, goals, theme, export, planning a day, a repeat and a pasted list in the calendar, every link with nothing in the app, a tab left open overnight, and the end of a focus session seen from another page |
+| Browser | A whole day from plan to close, tasks, repeats, habits with a reminder, editing habits, focus, goals, theme, export, planning a day, a repeat and a pasted list in the calendar, every link with nothing in the app, a tab left open overnight, and the end of a focus session seen from another page |
 
 ## Security checks
 
