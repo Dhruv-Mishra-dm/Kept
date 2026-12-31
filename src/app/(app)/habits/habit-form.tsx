@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createHabit, editHabit } from "@/app/actions";
+import { REMINDER_HINT } from "@/components/device";
 import { Choice, Field, useAct, useToast } from "@/components/ui";
 import { Weekdays } from "@/components/weekdays";
 import { addDays } from "@/domain/dates";
@@ -83,7 +84,7 @@ export function HabitForm({ habit, today, weekStartsOn, goals, categories, group
           <input className="input" name="grouping" list="habit-groups" defaultValue={habit?.grouping} maxLength={40} />
           <datalist id="habit-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
         </Field>
-        <Field label="Reminder" hint="Shows only while the app is open in a tab.">
+        <Field label="Reminder" hint={REMINDER_HINT}>
           <input className="input" type="time" name="reminder" defaultValue={habit?.reminder ?? ""} />
         </Field>
         <Field label="Category">
