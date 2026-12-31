@@ -51,3 +51,8 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /.e2e/
+
+# phone app
+/phone/node_modules/
+/phone/dist/
+/phone/.data/
