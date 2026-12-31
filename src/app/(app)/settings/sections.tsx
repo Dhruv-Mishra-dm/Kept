@@ -1,18 +1,12 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { addMetric, removeCategory, removeMetric, saveCategory, saveSettings, saveWeights } from "@/app/actions";
+import { Section } from "@/components/bits";
+import { NotificationSettings } from "@/components/device";
 import { Choice, Field, useAct, useToast } from "@/components/ui";
 import { Weekdays } from "@/components/weekdays";
 import { DEFAULT_WEIGHTS, PART_LABELS, type PartKey, type ScoreWeights } from "@/domain/scoring";
-
-const Section = ({ id, title, text, children }: { id: string; title: string; text?: string; children: React.ReactNode }) => (
-  <section id={id} aria-labelledby={`${id}-title`}>
-    <h2 id={`${id}-title`} className="h2">{title}</h2>
-    {text && <p className="max-w-[65ch] text-soft">{text}</p>}
-    <div className="mt-4">{children}</div>
-  </section>
-);
 
 type SettingsInput = Parameters<typeof saveSettings>[0];
 
@@ -176,13 +170,9 @@ export function Numbers({ items }: { items: { id: string; name: string; unit: st
 }
 
 const THEMES = [{ value: "system", label: "Same as device" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }];
-const nothing = () => () => {};
 
 export function Appearance({ theme }: { theme: string }) {
   const [value, setValue] = useState(theme);
-  const [asked, setAsked] = useState<string | null>(null);
-  const known = useSyncExternalStore(nothing, () => (typeof Notification === "undefined" ? "unsupported" : Notification.permission), () => "default");
-  const permission = asked ?? known;
   return (
     <Section id="appearance" title="Appearance and reminders">
       <Choice
@@ -197,23 +187,8 @@ export function Appearance({ theme }: { theme: string }) {
         }}
       />
       <div className="mt-5">
-        <p className="font-medium">Notifications</p>
-        <p className="mb-2 max-w-[65ch] text-soft">For habit reminders and when the focus timer ends. They work only while the app is open in a tab, because there is no push service.</p>
-        {permission === "granted" ? <p>On for this browser.</p>
-          : permission === "denied" ? <p>Blocked for this browser. Allow them in the browser&rsquo;s settings for this site.</p>
-          : permission === "unsupported" ? <p>This browser doesn&rsquo;t support them.</p>
-          : <button className="btn" onClick={async () => setAsked(await Notification.requestPermission())}>Turn on notifications</button>}
-      </div>
-    </Section>
-  );
-}
-
-export function Data() {
-  return (
-    <Section id="data" title="Your data" text="Everything is kept in one file on this computer. Nothing is sent anywhere.">
-      <div className="flex flex-wrap gap-2">
-        <a className="btn" href="/api/export" download>Export everything (JSON)</a>
-        <a className="btn" href="/api/export?format=csv" download>Export tasks (CSV)</a>
+        <p className="mb-1 font-medium">Notifications</p>
+        <NotificationSettings />
       </div>
     </Section>
   );
