@@ -452,3 +452,43 @@ export const weeklyReviews = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.weekStart] })],
 );
+
+/** One row about this copy of the database. See src/server/sync.ts. */
+export const syncState = sqliteTable("sync_state", {
+  id: integer("id").primaryKey(),
+  /** Names this copy. Decides who wins when two edits carry the same time. */
+  device: text("device").notNull(),
+  /** 0: a person's edit. 1: the app's own work at the start of a day. 2: taking in changes from another device. */
+  mode: integer("mode").notNull().default(0),
+  /** The latest time given to an edit, in ms. Never goes back, even if the clock does. */
+  clock: integer("clock").notNull().default(0),
+  /** How to reach the other device, and how far the two have got. */
+  peer: text("peer", { mode: "json" }).$type<Peer>(),
+});
+export interface Peer {
+  key: string;
+  /** Where the other device was last found. */
+  urls?: string[];
+  /** Up to where the other device's changes have been taken in, and its scores. */
+  since?: number;
+  scoresSince?: number;
+  /** Up to where this device's own changes have been handed over. */
+  sent?: number;
+  /** When the two last spoke, in ms. */
+  last?: number;
+}
+
+/** When each field was last changed, and where. Written by triggers. */
+export const syncCells = sqliteTable(
+  "sync_cells",
+  {
+    seq: integer("seq").primaryKey({ autoIncrement: true }),
+    tbl: text("tbl").notNull(),
+    pk: text("pk").notNull(),
+    /** A column, `*` for the whole row when it was added, or `-` when it was deleted. */
+    col: text("col").notNull(),
+    at: integer("at").notNull(),
+    by: text("by").notNull(),
+  },
+  (t) => [uniqueIndex("sync_cells_cell").on(t.tbl, t.pk, t.col)],
+);
