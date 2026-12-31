@@ -17,7 +17,7 @@ export type PlanItemView = TodayData["items"][number];
 export async function getToday(ctx: Ctx, day: Day) {
   const isToday = day === ctx.today;
   const weekStart = startOfWeek(ctx.today, ctx.settings.weekStartsOn);
-  const [plan, live, left, suggestions, habits, deadlines, scores, rest, streak, kept, typical, metrics] = await Promise.all([
+  const [plan, live, left, suggestions, habits, dated, scores, rest, streak, kept, typical, metrics] = await Promise.all([
     getPlan(ctx, day),
     liveScore(ctx, day),
     isToday ? getLeftovers(ctx) : [],
@@ -30,8 +30,7 @@ export async function getToday(ctx: Ctx, day: Day) {
       .where(
         and(eq(tasks.userId, ctx.userId), eq(tasks.status, "open"), isNotNull(tasks.dueDate), lte(tasks.dueDate, addDays(ctx.today, 14))),
       )
-      .orderBy(asc(tasks.dueDate))
-      .limit(5),
+      .orderBy(asc(tasks.dueDate), asc(tasks.startMin)),
     scoresBetween(ctx, addDays(weekStart, -7), ctx.today),
     restDaysBetween(db, ctx, weekStart, ctx.today),
     getStreak(ctx),
@@ -88,7 +87,8 @@ export async function getToday(ctx: Ctx, day: Day) {
       category: category && { name: category.name, color: category.color },
     })),
     habits: habits.filter((h) => h.credit !== null || h.log || (h.habit.schedule === "weekly" && inDates(h.habit, day))),
-    deadlines,
+    /** The next dates that are not already on the plan above. */
+    comingUp: dated.filter((t) => !plan.items.some((r) => r.item.taskId === t.id)).slice(0, 5),
     week: {
       days: thisWeek.map((d) => ({
         day: d,
