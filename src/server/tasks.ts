@@ -45,19 +45,44 @@ async function startSeries(tx: Tx, ctx: Ctx, rule: NonNullable<TaskInput["rule"]
   return { seriesId: s.id, occurrenceDate: first, startDate: first, dueDate: first };
 }
 
+async function createTx(tx: Tx, ctx: Ctx, input: TaskInput): Promise<Task> {
+  await assertOwned(tx, ctx, { category: input.categoryId, goal: input.goalId, milestone: input.milestoneId });
+  const { tags: names, rule, ...fields } = input;
+  const repeat = rule ? await startSeries(tx, ctx, rule, input) : {};
+  const [task] = await tx
+    .insert(tasks)
+    .values({ ...fields, ...repeat, goalId: await goalFor(tx, input), userId: ctx.userId })
+    .returning();
+  if (names?.length) await setTags(tx, ctx, task.id, names);
+  return task;
+}
+
 export async function createTask(ctx: Ctx, input: TaskInput, plan?: { day: Day }): Promise<Task> {
   return db.transaction(async (tx) => {
-    await assertOwned(tx, ctx, { category: input.categoryId, goal: input.goalId, milestone: input.milestoneId });
-    const { tags: names, rule, ...fields } = input;
-    const repeat = rule ? await startSeries(tx, ctx, rule, input) : {};
-    const [task] = await tx
-      .insert(tasks)
-      .values({ ...fields, ...repeat, goalId: await goalFor(tx, input), userId: ctx.userId })
-      .returning();
-    if (names?.length) await setTags(tx, ctx, task.id, names);
+    const task = await createTx(tx, ctx, input);
     if (plan) await addToPlanTx(tx, ctx, task, plan.day);
     return task;
   });
+}
+
+/** Adds many tasks at once, such as a whole year typed as a list. All of them are saved, or none. */
+export async function createTasks(ctx: Ctx, inputs: TaskInput[]) {
+  await db.transaction(async (tx) => {
+    for (const input of inputs) {
+      const task = await createTx(tx, ctx, input);
+      if (task.dueDate === ctx.today) await addToPlanTx(tx, ctx, task, ctx.today);
+    }
+  });
+}
+
+/** The day starts by itself: whatever was scheduled for it is already on the plan, earliest first. */
+export async function planScheduled(tx: Tx, ctx: Ctx) {
+  const due = await tx
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.userId, ctx.userId), eq(tasks.status, "open"), eq(tasks.dueDate, ctx.today)))
+    .orderBy(sql`${tasks.startMin} is null`, asc(tasks.startMin), desc(tasks.importance), asc(tasks.createdAt));
+  for (const task of due) await addToPlanTx(tx, ctx, task, ctx.today);
 }
 
 export async function updateTask(ctx: Ctx, id: string, input: TaskInput) {
@@ -73,12 +98,28 @@ export async function updateTask(ctx: Ctx, id: string, input: TaskInput) {
     } else if (rule) {
       Object.assign(repeat, await startSeries(tx, ctx, rule, input));
     }
+    // A task that waits for its day keeps doing so when the day changes.
+    if (fields.dueDate && fields.startDate === task.startDate && task.startDate === task.dueDate) fields.startDate = fields.dueDate;
     await tx
       .update(tasks)
       .set({ ...fields, ...repeat, goalId: await goalFor(tx, input) })
       .where(mine(ctx, id));
     if (names) await setTags(tx, ctx, id, names);
+    await reschedule(tx, ctx, task, await mustGet(tx, ctx, id));
   });
+}
+
+/** Keeps today's plan in step when the date or time of a task changes. */
+async function reschedule(tx: Tx, ctx: Ctx, before: Task, after: Task) {
+  if (after.status !== "open") return;
+  const onToday = and(eq(planItems.userId, ctx.userId), eq(planItems.day, ctx.today), eq(planItems.taskId, after.id));
+  if (after.dueDate !== before.dueDate && after.dueDate === ctx.today) await addToPlanTx(tx, ctx, after, ctx.today);
+  else if (after.dueDate !== before.dueDate && before.dueDate === ctx.today) {
+    const row = await tx.query.days.findFirst({ where: and(eq(days.userId, ctx.userId), eq(days.day, ctx.today)) });
+    // Once the day has begun the promise stays on record.
+    if (!row?.committedAt) await tx.delete(planItems).where(onToday);
+  }
+  if (after.startMin !== before.startMin) await tx.update(planItems).set({ startMin: after.startMin }).where(onToday);
 }
 
 async function endSeries(tx: Tx, ctx: Ctx, seriesId: string) {
@@ -103,6 +144,7 @@ export async function addToPlanTx(tx: Tx, ctx: Ctx, task: Task, day: Day, extra:
       estimateMin: task.estimateMin,
       categoryId: task.categoryId,
       goalId: task.goalId,
+      startMin: task.startMin,
       sort: max + 1,
       late: extra.late ?? !!row?.committedAt,
     })
@@ -274,6 +316,7 @@ export async function duplicateTask(ctx: Ctx, id: string): Promise<string> {
         difficulty: task.difficulty,
         energy: task.energy,
         estimateMin: task.estimateMin,
+        startMin: task.startMin,
         dueDate: task.dueDate && task.dueDate >= ctx.today ? task.dueDate : null,
       })
       .returning();
@@ -355,12 +398,13 @@ export async function listTasks(ctx: Ctx, f: TaskFilter, limit = 200) {
       ),
     )
     .orderBy(f.view === "done" ? desc(tasks.completedAt) : f.view === "later" ? asc(tasks.startDate) : desc(tasks.createdAt))
-    .limit(limit);
+    // Which open tasks come first is only known after ranking, so none may be cut off before that.
+    .limit(f.view === "open" ? -1 : limit);
   if (f.view === "open") {
     const rank = (r: (typeof rows)[number]) => priorityRank(r.task.importance, r.task.dueDate, ctx.today);
     rows.sort((a, b) => rank(b) - rank(a));
   }
-  return rows;
+  return rows.slice(0, limit);
 }
 
 export async function getTask(ctx: Ctx, id: string) {
