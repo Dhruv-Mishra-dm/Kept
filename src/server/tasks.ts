@@ -24,7 +24,7 @@ async function setTags(tx: Tx, ctx: Ctx, taskId: string, names: string[]) {
   await tx.delete(taskTags).where(eq(taskTags.taskId, taskId));
   const wanted = [...new Set(names.map((n) => n.toLowerCase()))];
   if (!wanted.length) return;
-  await tx.insert(tags).values(wanted.map((name) => ({ userId: ctx.userId, name }))).onConflictDoNothing();
+  await tx.insert(tags).values(wanted.map((name) => ({ id: `tag.${name}`, userId: ctx.userId, name }))).onConflictDoNothing();
   const rows = await tx.select().from(tags).where(and(eq(tags.userId, ctx.userId), inArray(tags.name, wanted)));
   await tx.insert(taskTags).values(rows.map((t) => ({ taskId, tagId: t.id })));
 }
@@ -78,11 +78,13 @@ export async function createTasks(ctx: Ctx, inputs: TaskInput[]) {
 /** The day starts by itself: whatever was scheduled for it is already on the plan, earliest first. */
 export async function planScheduled(tx: Tx, ctx: Ctx) {
   const due = await tx
-    .select()
+    .select({ task: tasks })
     .from(tasks)
-    .where(and(eq(tasks.userId, ctx.userId), eq(tasks.status, "open"), eq(tasks.dueDate, ctx.today)))
+    // Already there if another device was first. It may even have been taken off again.
+    .leftJoin(planItems, and(eq(planItems.taskId, tasks.id), eq(planItems.day, ctx.today)))
+    .where(and(eq(tasks.userId, ctx.userId), eq(tasks.status, "open"), eq(tasks.dueDate, ctx.today), isNull(planItems.id)))
     .orderBy(sql`${tasks.startMin} is null`, asc(tasks.startMin), desc(tasks.importance), asc(tasks.createdAt));
-  for (const task of due) await addToPlanTx(tx, ctx, task, ctx.today);
+  for (const { task } of due) await addToPlanTx(tx, ctx, task, ctx.today);
 }
 
 export async function updateTask(ctx: Ctx, id: string, input: TaskInput) {
@@ -136,6 +138,7 @@ export async function addToPlanTx(tx: Tx, ctx: Ctx, task: Task, day: Day, extra:
   const [item] = await tx
     .insert(planItems)
     .values({
+      id: `${day}.${task.id}`, // the same on every device, so two of them cannot plan it twice
       userId: ctx.userId,
       day,
       taskId: task.id,
