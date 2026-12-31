@@ -63,7 +63,11 @@ html[data-theme="dark"] { color-scheme: dark; }
     font-size: 0.875rem;
     line-height: 1.375rem;
     caret-color: var(--mark);
+    overflow-wrap: anywhere; /* a web address in a name must not make the page wider than a phone */
   }
+  table { overflow-wrap: break-word; } /* tables scroll sideways instead of squeezing their words */
+  .grid > * { min-width: 0; } /* and neither must a name that is cut off with dots */
+  .truncate { position: relative; } /* or the words for screen readers after such a name */
   ::selection { background: var(--hl); color: var(--ink); }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
   h1, h2, h3 { text-wrap: balance; }
