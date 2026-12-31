@@ -109,7 +109,11 @@ export function Dialog({ open, onClose, title, children }: {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (open && !el?.open) el?.showModal();
+    if (open && !el?.open) {
+      el?.showModal();
+      // Opening puts the cursor on the first thing it finds, which is the close button.
+      el?.querySelector<HTMLElement>("[data-focus]")?.focus();
+    }
     if (!open && el?.open) el.close();
   }, [open]);
   return (
