@@ -38,6 +38,7 @@ export async function materializeSeries(tx: Tx, ctx: Ctx) {
         difficulty: last.difficulty,
         energy: last.energy,
         estimateMin: last.estimateMin,
+        startMin: last.startMin,
         seriesId: s.id,
         occurrenceDate: date,
         startDate: date,
