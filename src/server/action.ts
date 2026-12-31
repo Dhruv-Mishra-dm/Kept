@@ -19,7 +19,7 @@ export function action<S extends z.ZodType, T extends string | void>(
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
     try {
       const data = await run(ctx, parsed.data);
-      revalidatePath("/", "layout");
+      await revalidatePath("/", "layout"); // on the phone this redraws the page
       return { ok: true, data: data ?? undefined };
     } catch (error) {
       if (error instanceof UserError) return { ok: false, error: error.message };
