@@ -8,18 +8,19 @@ import type { ScoreWeights } from "@/domain/scoring";
 import type { zSettings } from "@/lib/validation";
 import { type Ctx, UserError } from "./context";
 
-const { categories, metrics, settings } = schema;
+const { categories, metrics, settings, user } = schema;
 
 export const DEFAULT_CATEGORIES = [
   "Academics", "Career", "Coding", "Cybersecurity", "Fitness", "Personal development", "Finance", "Social", "Responsibilities",
 ];
 
 export async function setUp(userId: string, input: { timezone: string; focusTargetMin: number }, now = new Date()) {
-  const today = localDay(now, input.timezone, 4);
+  const dayStartHour = 0; // a day is midnight to midnight, unless changed in Settings
+  const today = localDay(now, input.timezone, dayStartHour);
   await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(settings)
-      .values({ userId, ...input, settledThrough: addDays(today, -1) })
+      .values({ userId, ...input, dayStartHour, settledThrough: addDays(today, -1) })
       .onConflictDoNothing()
       .returning();
     if (!row) return; // already set up in another tab
@@ -31,7 +32,18 @@ export async function setUp(userId: string, input: { timezone: string; focusTarg
   });
 }
 
-export const updateSettings = (ctx: Ctx, input: Partial<z.infer<typeof zSettings>>) =>
+/** The app belongs to one person and has no sign-in. Finds them, or makes them on the first start. Safe to repeat. */
+export async function ensureOwner(timezone: string): Promise<string> {
+  const ready = await db.query.settings.findFirst();
+  if (ready) return ready.userId;
+  const id = (await db.query.user.findFirst())?.id ?? "me";
+  const now = new Date();
+  await db.insert(user).values({ id, name: "Me", email: "me@localhost", createdAt: now, updatedAt: now }).onConflictDoNothing();
+  await setUp(id, { timezone, focusTargetMin: 120 });
+  return id;
+}
+
+export const updateSettings = (ctx: Ctx, input: Partial<z.infer<typeof zSettings> & { timezone: string }>) =>
   db.update(settings).set(input).where(eq(settings.userId, ctx.userId));
 export const updateWeights = (ctx: Ctx, weights: ScoreWeights | null) =>
   db.update(settings).set({ weights }).where(eq(settings.userId, ctx.userId));
@@ -68,7 +80,7 @@ const EXPORTED = [
   schema.weeklyReviews,
 ];
 
-/** Every row that belongs to the user, except sign-in data. */
+/** Every row that belongs to the user. */
 export async function exportAll(ctx: Ctx) {
   const out: Record<string, unknown> = { format: 1, exportedAt: ctx.now.toISOString() };
   for (const table of EXPORTED) {
