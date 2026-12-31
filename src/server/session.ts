@@ -1,22 +1,16 @@
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { isLocalHost } from "@/lib/local";
+import { ensureOwner } from "./account";
 import { type Ctx, loadCtx } from "./context";
 import { rollover } from "./score";
 
-export const getUser = cache(async () => {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/login");
-  return session.user;
-});
-
-/** Every page and every action starts here. There is no other way to learn who is asking. */
+/** Every page and every action starts here. There is no sign-in: whoever sits at this computer is the owner. */
 export const getCtx = cache(async (): Promise<Ctx> => {
-  const user = await getUser();
-  const ctx = await loadCtx(user.id);
-  if (!ctx) redirect("/welcome");
+  // The app only listens on this computer. This also stops a website from pointing its own name at it.
+  if (!isLocalHost((await headers()).get("host"))) throw new Error("Kept only opens on the computer it runs on.");
+  const ctx = (await loadCtx(await ensureOwner(Intl.DateTimeFormat().resolvedOptions().timeZone)))!;
   await rollover(ctx);
   return ctx;
 });
