@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Delegated by the brief. Next.js 16 + TypeScript, SQLite through libSQL with Drizzle, Better Auth, Tailwind CSS 4. Reasons are in `architecture/TECHNICAL_ARCHITECTURE.md`.
+Delegated by the brief. Next.js 16 + TypeScript, SQLite through libSQL with Drizzle, Tailwind CSS 4. Reasons are in `architecture/TECHNICAL_ARCHITECTURE.md`.
 
 ## Users
 
@@ -26,16 +26,17 @@ It measures **promises kept, not activity**. The three things you said mattered 
 
 ## Operating Context
 
+- Any time: plan days, weeks or the whole year ahead in the calendar.
 - Morning: triage what was left over, pick up to three most important tasks, commit the plan.
 - During the day: complete, log a habit, run a focus session, capture a task in one line.
-- Night: close the day with a short review and one memorable moment.
+- Night: the day ends by itself at midnight. Optionally, close it with a short review and one memorable moment.
 - Weekly: a review built from the week's own data.
 - The paper tracker it replaces records ten or so habits by day, body weight, hours of sleep, and one memorable moment per day.
 
 ## Capabilities and Constraints
 
-- Tasks, daily planning, habits, focus, goals, scoring, XP, analytics, journal, weekly review.
-- Runs on a laptop with no paid service. The same code can be hosted.
+- Tasks, a calendar for the year, daily planning, habits, focus, goals, scoring, XP, analytics, journal, weekly review.
+- Runs on a laptop with no account, sign-in or paid service.
 - No fabricated data anywhere. Empty states stay empty.
 - Terminology: *most important tasks* (top three), *plan*, *commit*, *close the day*, *reserve day*, *rest day*, *kept rate*.
 - Not built, and not implied in the interface: calendar sync, push notifications, AI features, native apps.
