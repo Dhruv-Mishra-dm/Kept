@@ -8,7 +8,7 @@ export type Result = { ok: true; data?: string } | { ok: false; error: string };
 
 export const FAILED = "Something went wrong and nothing was saved. Try again.";
 
-/** Turns a service call into a server action: signed in, checked input, readable errors. */
+/** Turns a service call into a server action: checked input, readable errors. */
 export function action<S extends z.ZodType, T extends string | void>(
   schema: S,
   run: (ctx: Ctx, input: z.output<S>) => Promise<T>,
