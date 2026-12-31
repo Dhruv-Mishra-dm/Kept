@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addTask } from "@/app/actions";
 import { Dialog, useAct, useToast } from "@/components/ui";
-import { duration, inlineDay } from "@/domain/dates";
+import { clock, duration, inlineDay } from "@/domain/dates";
 import { IMPORTANCE } from "@/domain/priority";
 import { parseQuickAdd } from "@/domain/quick-add";
 import { describeRule } from "@/domain/recurrence";
@@ -47,6 +47,7 @@ export function QuickAdd({ today, categories }: { today: string; categories: { i
   const onPlan = plan ?? (path === "/today" || found.dueDate === today);
   const read = [
     found.dueDate && `Due ${inlineDay(found.dueDate, today)}`,
+    found.startMin !== undefined && `at ${clock(found.startMin)}`,
     rule && describeRule(rule),
     found.estimateMin && duration(found.estimateMin),
     found.importance && `${IMPORTANCE[found.importance]} importance`,
@@ -84,7 +85,7 @@ export function QuickAdd({ today, categories }: { today: string; categories: { i
               <span className="font-medium text-ink">{found.title || "…"}</span> · {read.join(" · ")}
             </>
           ) : (
-            <>You can type a date, a length like 45m, !high, #tag, or &ldquo;every monday&rdquo;.</>
+            <>You can type a date, a time like 7am, a length like 45m, !high, #tag, or &ldquo;every monday&rdquo;.</>
           )}
         </p>
         <label className="mt-2 flex items-center gap-3">
