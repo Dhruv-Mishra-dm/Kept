@@ -4,7 +4,7 @@ import { useState } from "react";
 import { editTask } from "@/app/actions";
 import { Choice, Field, useAct, useToast } from "@/components/ui";
 import { Weekdays } from "@/components/weekdays";
-import { weekday } from "@/domain/dates";
+import { clock, weekday } from "@/domain/dates";
 import { DIFFICULTY, ENERGY, IMPORTANCE } from "@/domain/priority";
 import type { RecurrenceRule } from "@/domain/recurrence";
 
@@ -13,7 +13,7 @@ const options = (labels: readonly string[]) => labels.slice(1).map((label, i) =>
 export interface TaskFormValues {
   id: string; title: string; description: string; notes: string; importance: number; difficulty: number; energy: number;
   categoryId: string | null; goalId: string | null; milestoneId: string | null;
-  estimateMin: number | null; startDate: string | null; dueDate: string | null; tags: string[]; rule: RecurrenceRule | null;
+  estimateMin: number | null; startDate: string | null; dueDate: string | null; startMin: number | null; tags: string[]; rule: RecurrenceRule | null;
 }
 
 export function TaskForm({ task, categories, goals, milestones, today, weekStartsOn }: {
@@ -55,6 +55,7 @@ export function TaskForm({ task, categories, goals, milestones, today, weekStart
                 estimateMin: get("estimateMin") ? Number(get("estimateMin")) : null,
                 startDate: get("startDate") || null,
                 dueDate: get("dueDate") || null,
+                startMin: get("time") ? Number(get("time").slice(0, 2)) * 60 + Number(get("time").slice(3)) : null,
                 tags: get("tags").split(/[\s,]+/).map((t) => t.replace(/^#/, "")).filter(Boolean),
                 rule,
               },
@@ -69,10 +70,11 @@ export function TaskForm({ task, categories, goals, milestones, today, weekStart
         <Choice label="Difficulty" options={options(DIFFICULTY)} value={difficulty} onChange={setDifficulty} />
         <Choice label="Energy it takes" options={options(ENERGY)} value={energy} onChange={setEnergy} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Deadline"><input className="input" type="date" name="dueDate" defaultValue={task.dueDate ?? ""} /></Field>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Field label="Date"><input className="input" type="date" name="dueDate" defaultValue={task.dueDate ?? ""} /></Field>
+        <Field label="Time"><input className="input" type="time" name="time" defaultValue={task.startMin === null ? "" : clock(task.startMin)} /></Field>
         <Field label="Hide until"><input className="input" type="date" name="startDate" defaultValue={task.startDate ?? ""} /></Field>
-        <Field label="Estimate in minutes"><input className="input" type="number" min={1} max={1440} name="estimateMin" defaultValue={task.estimateMin ?? ""} /></Field>
+        <Field label="Minutes it takes"><input className="input" type="number" min={1} max={1440} name="estimateMin" defaultValue={task.estimateMin ?? ""} /></Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Category">
