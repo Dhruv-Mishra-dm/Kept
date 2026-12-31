@@ -38,7 +38,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
               <DayNumbers metrics={data.metrics} day={day} />
             </section>
           )}
-          <Deadlines data={data} today={ctx.today} />
+          <ComingUp data={data} today={ctx.today} />
           <Week data={data} today={ctx.today} />
         </aside>
         <CloseDay key={day} data={data} />
@@ -108,13 +108,13 @@ function HabitsToday({ data }: { data: TodayData }) {
   );
 }
 
-function Deadlines({ data, today }: { data: TodayData; today: string }) {
+function ComingUp({ data, today }: { data: TodayData; today: string }) {
   return (
     <section aria-labelledby="due-title">
-      <h2 id="due-title" className="h2 mb-1">Deadlines</h2>
-      {data.deadlines.length ? (
+      <h2 id="due-title" className="h2 mb-1">Coming up</h2>
+      {data.comingUp.length ? (
         <ul>
-          {data.deadlines.map((t) => (
+          {data.comingUp.map((t) => (
             <li key={t.id} className="flex items-baseline justify-between gap-3 py-1">
               <Link href={`/tasks/${t.id}`} className="min-w-0 truncate hover:underline">
                 {t.title}
@@ -125,7 +125,7 @@ function Deadlines({ data, today }: { data: TodayData; today: string }) {
           ))}
         </ul>
       ) : (
-        <p className="text-soft">Nothing due in the next two weeks.</p>
+        <p className="text-soft">Nothing in the next two weeks. <Link className="link" href="/calendar">Plan ahead</Link></p>
       )}
     </section>
   );
