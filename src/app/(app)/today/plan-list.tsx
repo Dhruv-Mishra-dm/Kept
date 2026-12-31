@@ -12,6 +12,7 @@ import { useId, useOptimistic, useState } from "react";
 import {
   arrangePlan, commitPlan, draftPlan, moveItem, planTask, reopenPlan, setActual, setStart, toggleTask, unplan,
 } from "@/app/actions";
+import { QUICK_ADD_HINT } from "@/components/device";
 import { CategoryTag, Empty } from "@/components/bits";
 import { Due } from "@/components/due";
 import { Dialog, Field, Menu, type MenuItem, useAct } from "@/components/ui";
@@ -98,7 +99,7 @@ export function PlanList({ day, isToday, items: saved, committed, rest, suggesti
             {rest
               ? "Nothing is expected, and today stays out of your averages."
               : isToday
-                ? "Pick tasks from the list below, or press Q to add a new one."
+                ? `Pick tasks from the list below, ${QUICK_ADD_HINT}.`
                 : "Work you finished without a plan still counts as done, just not towards a score."}
           </Empty>
         ) : (
