@@ -38,7 +38,12 @@ export default async function HabitsPage({ searchParams }: PageProps<"/habits">)
 
   return (
     <>
-      <PageHead title="Habits"><Link href="/habits/new" className="btn btn-main">New habit</Link></PageHead>
+      <PageHead title="Habits">
+        <div className="flex gap-2">
+          <Link href="/habits/edit" className="btn">Edit habits</Link>
+          <Link href="/habits/new" className="btn btn-main">New habit</Link>
+        </div>
+      </PageHead>
       <Tabs label="Habit lists" active={archived ? "archived" : "active"} tabs={[{ key: "active", label: "Active", href: "/habits" }, { key: "archived", label: "Archived", href: "/habits?view=archived" }]} />
       {habits.length === 0 ? (
         <div className="sheet">
