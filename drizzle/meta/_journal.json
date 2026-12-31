@@ -15,6 +15,13 @@
       "when": 1798720670991,
       "tag": "0001_seal_scores",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798726694407,
+      "tag": "0002_no_sign_in_and_task_times",
+      "breakpoints": true
     }
   ]
 }
