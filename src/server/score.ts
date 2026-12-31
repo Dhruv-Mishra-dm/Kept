@@ -3,6 +3,7 @@ import { type Db, db, schema, type Tx } from "@/db";
 import { addDays, type Day, localDay, range, startOfWeek, weekday } from "@/domain/dates";
 import { dueCredit } from "@/domain/habits";
 import { ALGORITHM, computeScore, type ScoreInputs, type ScoreResult } from "@/domain/scoring";
+import { asApp } from "./as-app";
 import { type Ctx, weightsOf } from "./context";
 import { materializeSeries } from "./series";
 import { planScheduled } from "./tasks";
@@ -155,7 +156,7 @@ export async function rescore(q: Q, ctx: Ctx, day: Day) {
 export async function rollover(ctx: Ctx): Promise<void> {
   const yesterday = addDays(ctx.today, -1);
   if (ctx.settings.settledThrough >= yesterday) return;
-  await db.transaction(async (tx) => {
+  await db.transaction((tx) => asApp(tx, async () => {
     const fresh = await tx.query.settings.findFirst({ where: eq(settings.userId, ctx.userId) });
     if (!fresh || fresh.settledThrough >= yesterday) return; // another request got here first
     for (const day of range(addDays(fresh.settledThrough, 1), yesterday)) {
@@ -173,7 +174,7 @@ export async function rollover(ctx: Ctx): Promise<void> {
     await materializeSeries(tx, ctx);
     await planScheduled(tx, ctx);
     await tx.update(settings).set({ settledThrough: yesterday }).where(eq(settings.userId, ctx.userId));
-  });
+  }));
   ctx.settings.settledThrough = yesterday;
 }
 
