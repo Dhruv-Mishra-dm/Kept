@@ -23,7 +23,8 @@ if (!existsSync(key)) {
 }
 
 run(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--logLevel", "warn"]);
-run(process.execPath, ["node_modules/@capacitor/cli/bin/capacitor", "copy", "android"]);
+// Not "copy": that leaves out the list of plugins, and without it the app cannot hear the Connect button or Android's Back.
+run(process.execPath, ["node_modules/@capacitor/cli/bin/capacitor", "sync", "android"]);
 run(path.join(java, "bin/java"), ["-classpath", "gradle/wrapper/gradle-wrapper.jar", "org.gradle.wrapper.GradleWrapperMain", "assembleRelease", "-q", "--console=plain"], android);
 copyFileSync(path.join(android, "app/build/outputs/apk/release/app-release.apk"), path.join(data, "kept.apk"));
 console.log("Done: data/kept.apk");
